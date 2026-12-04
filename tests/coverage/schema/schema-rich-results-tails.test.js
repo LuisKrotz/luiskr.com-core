@@ -91,7 +91,7 @@ describe('rich-result schema fields', () => {
     const credit = Object.keys(MEDIA_CREDIT_SOURCES)[0]
 
     // image + credit → the representative ImageObject resolves the
-    // source's terms and drops the site-person creator ref.
+    // source's terms and credits its originating organization.
     const credited = generateRouteSchema({
       url: `${NET_STRINGS.SITE_URL}/sf/sol`,
       name: '',
@@ -102,7 +102,7 @@ describe('rich-result schema fields', () => {
     const creditedPage = credited.find((e) => e['@type'] === 'WebPage')
 
     expect(creditedPage.primaryImageOfPage.license).toBe(MEDIA_CREDIT_SOURCES[credit].licenseUrl)
-    expect(creditedPage.primaryImageOfPage.creator).toBeUndefined()
+    expect(creditedPage.primaryImageOfPage.creator.name).toBe(MEDIA_CREDIT_SOURCES[credit].source)
 
     // imageCredit without image → the SHARE_IMAGE fallback stays
     // site-owned (license + creator present).
@@ -147,12 +147,16 @@ describe('rich-result schema fields', () => {
 
     expect(page.keywords).toBe(`${TEST_TEXT.HEADING}, ${TEST_TEXT.SECOND}`)
     expect(page.mainEntity['@id']).toBe(`${URL_P}#article`)
-    // Section videos still emit VideoObjects with the new fields.
-    const videos = graph.filter((e) => e['@type'] === 'VideoObject')
-    expect(videos.length).toBeGreaterThanOrEqual(2)
-    expect(videos[0].uploader['@id']).toBe(`${NET_STRINGS.SITE_URL}#person`)
-    expect(videos[0].isFamilyFriendly).toBe(true)
-    expect(videos[0].requiresSubscription).toBe(false)
+    // Parent case studies are mixed-media pages, not watch pages — only
+    // media deep links may declare VideoObjects.
+    expect(graph.some((e) => e['@type'] === 'VideoObject')).toBe(false)
+
+    const list = graph.find((e) => e['@type'] === 'ItemList')
+
+    // The hero cover is a rendered media figure and therefore the first
+    // deep-linked asset in document order.
+    expect(list.itemListElement[0].url).toBe(`${URL_P}/sample-heading`)
+    expect(list.itemListElement).toHaveLength(4)
   })
 
   test('video watch page declares a single #video entity + og mainEntity', () => {
@@ -165,6 +169,21 @@ describe('rich-result schema fields', () => {
     expect(videos).toHaveLength(1)
     expect(videos[0]['@id']).toBe(`${URL_P}/my-clip#video`)
     expect(videos[0].inLanguage).toBe('en')
+  })
+
+  test('cover video watch page declares the hero as its single video entity', () => {
+    const graph = generateProjectSchema(
+      projectNode,
+      TEST_PROJECTS.CICB,
+      LOCALES.EN,
+      'sample-heading'
+    )
+    const videos = graph.filter((e) => e['@type'] === 'VideoObject')
+    const page = graph.find((e) => e['@type'] === 'WebPage')
+
+    expect(videos).toHaveLength(1)
+    expect(page.mainEntity['@id']).toBe(`${URL_P}/sample-heading#video`)
+    expect(videos[0].contentUrl).toContain('hero.mp4')
   })
 
   test('image watch page emits the licensed ImageObject with dims', () => {
@@ -202,6 +221,28 @@ describe('rich-result schema fields', () => {
     expect(image.height).toBeUndefined()
   })
 
+  test('numbered caption collisions keep distinct watch URLs', () => {
+    const node = {
+      title: TEST_TEXT.HEADING,
+      folder: 'covers/',
+      cover: { src: 'cover-tour', label: 'Tour' },
+      sections: [
+        [
+          { src: 'section-tour', label: 'Tour' },
+          { src: 'literal-numbered-tour', label: 'Tour 2' },
+        ],
+      ],
+    }
+    const graph = generateProjectSchema(node, TEST_PROJECTS.CICB)
+    const urls = graph
+      .find((e) => e['@type'] === 'ItemList')
+      .itemListElement.map((item) => item.url)
+
+    expect(new Set(urls).size).toBe(3)
+    expect(urls).toEqual([`${URL_P}/tour`, `${URL_P}/tour-2`, `${URL_P}/tour-2-2`])
+    expect(resolveProjectMedia(node, 'tour-2-2').media.src).toBe('literal-numbered-tour')
+  })
+
   test('resolveProjectMedia walks document-order slugs', () => {
     expect(resolveProjectMedia(null, 'x')).toBeNull()
     expect(resolveProjectMedia(projectNode, undefined)).toBeNull()
@@ -217,5 +258,12 @@ describe('rich-result schema fields', () => {
 
     expect(clip.urls.isVideo).toBe(true)
     expect(clip.urls.source).toContain('.mp4')
+
+    // The hero cover is the first rendered media figure — its label owns
+    // the first document-order deep link before section assets.
+    const cover = resolveProjectMedia(projectNode, 'sample-heading')
+
+    expect(cover.media.src).toBe('hero')
+    expect(cover.urls.isVideo).toBe(true)
   })
 })

@@ -19,6 +19,7 @@ import { NET_STRINGS } from '@core/tokens/strings/net.js'
 import { SCHEMA_STRINGS } from '@core/tokens/strings/schema.js'
 import { CHAR_STRINGS } from '@core/tokens/strings/chars.js'
 import {
+  creditCreatorFor,
   creditLicenseUrlFor,
   creditTextFor,
   mediaProvenanceFields,
@@ -87,7 +88,7 @@ interface ProjectMediaNode {
   size?: Array<number | string>
 }
 
-/** Project translation slice the Article/VideoObject builders read — cover drives both image variants and the optional VideoObject. */
+/** Project translation slice the Article/media builders read — cover drives the hero image and, on its own deep link, the hero watch-page media entity. */
 interface ProjectSchemaSource {
   title?: string
   folder?: string
@@ -148,6 +149,7 @@ const mediaProvenanceFor = (
       licenseUrl: creditLicenseUrlFor(credit),
       copyrightNotice: credit,
       creditText: creditTextFor(credit, subject || ATTR_VALUES.EMPTY),
+      creator: creditCreatorFor(credit),
     })
   }
 
@@ -295,23 +297,35 @@ function* walkMedia(node: unknown): Generator<ProjectMediaNode, void, void> {
 }
 
 /**
- * First text string in the nested sections array — the same paragraph
- * the project view promotes to the meta description, reused here so
- * Article/VideoObject descriptions match the emitted page text.
+ * Text strings in the nested sections array, flattened in document order —
+ * the project view promotes this copy to the meta description, reused here
+ * so Article/VideoObject descriptions match the emitted page text. The
+ * compactor downstream applies the SERP character budget; aggregating the
+ * lead paragraphs prevents a one-sentence intro from becoming a thin snippet.
  */
 const firstSectionText = (node: unknown): string => {
-  if (typeof node === TYPE_STRINGS.STRING) return node as string
+  const collect = (value: unknown): string[] => {
+    if (typeof value === TYPE_STRINGS.STRING) return [value as string]
 
-  if (Array.isArray(node)) {
-    for (const item of node) {
-      const found = firstSectionText(item)
+    if (Array.isArray(value)) return value.flatMap((item) => collect(item))
 
-      if (found) return found
-    }
+    return []
   }
 
-  return ATTR_VALUES.EMPTY
+  return collect(node).join(CHAR_STRINGS.SPACE_CHAR)
 }
+
+/**
+ * Project description shared by Article and media watch entities. Media-only
+ * sections carry no paragraph text, so the fallback keeps crawlers from
+ * receiving an empty required description on an otherwise valid watch page.
+ * @param project Localized project translation node.
+ * @param title Plain-text project title.
+ * @returns SERP-sized section copy, or a project-specific case-study summary.
+ */
+const projectDescriptionFor = (project: ProjectSchemaSource, title: string): string =>
+  toMetaDescription(firstSectionText(project.sections)) ||
+  `Case study for ${title} built by Software Engineer Luis Krötz.`
 
 /**
  * VideoObject entity for one media descriptor — contentUrl points at
@@ -338,7 +352,7 @@ const videoObjectFor = (
     '@context': SCHEMA_STRINGS.SCHEMA_CONTEXT,
     '@type': 'VideoObject',
     name: media.label || `${title} Video`,
-    description: description || `Showcase video for ${title}`,
+    description,
     thumbnailUrl: [thumb],
     contentUrl: source,
     ...(uploadDate ? { uploadDate } : {}),
@@ -389,9 +403,7 @@ export const generateProjectArticleSchema = (
     ? [cover.isVideo ? cover.thumb : cover.source]
     : [`${NET_STRINGS.SITE_URL}${SCHEMA_STRINGS.SCHEMA_SHARE_IMAGE}`]
 
-  const description =
-    toMetaDescription(firstSectionText(project.sections)) ||
-    `Case study for ${title} built by Software Engineer Luis Krötz.`
+  const description = projectDescriptionFor(project, title)
 
   // The project's own query vocabulary — Google reads Article.keywords
   // the way it reads WebPage.keywords, and Bing/Yandex still weight it.
@@ -721,6 +733,9 @@ interface StarBodySchemaOptions {
   facts?: Array<{ label?: string; value?: string }>
   /** Dossier gallery media — only source-backed assets enter the graph. */
   media?: StarBodyMedia
+  /** ISO acquisition stamp for the dossier's downloaded media — emitted as
+   *  VideoObject.uploadDate (the date the copy entered this site's catalog). */
+  mediaUploadDate?: string
   /** Locale code — resolved to BCP-47 via LOCALE_TAGS. */
   lang?: string
 }
@@ -758,7 +773,7 @@ interface StarBodyMedia {
 export const generateStarBodySchema = (
   options: StarBodySchemaOptions
 ): Record<string, unknown>[] => {
-  const { url, indexUrl, indexName, name, tagline, facts, media, lang } = options
+  const { url, indexUrl, indexName, name, tagline, facts, media, mediaUploadDate, lang } = options
 
   const bcp = (lang && LOCALE_TAGS[lang]?.bcp) || lang || LOCALES.EN
 
@@ -800,6 +815,7 @@ export const generateStarBodySchema = (
       description: `${name} — ${video.caption || tagline || name}`,
       thumbnailUrl: [poster],
       contentUrl: video.src,
+      ...(mediaUploadDate ? { uploadDate: mediaUploadDate } : {}),
       inLanguage: bcp,
       isFamilyFriendly: true,
       isAccessibleForFree: true,
@@ -872,7 +888,7 @@ export const resolveProjectMedia = (
 ): { media: ProjectMediaNode; urls: ReturnType<typeof buildMediaUrls> } | null => {
   if (!project || !mediaSlug) return null
 
-  const media = [...walkMedia(project.sections)]
+  const media = [...(project.cover?.src ? [project.cover] : []), ...walkMedia(project.sections)]
 
   const slugSeen = new Map<string, number>()
 
@@ -890,11 +906,12 @@ export const resolveProjectMedia = (
 
 /**
  * Complete project-page JSON-LD graph — the route base (Org + WebSite
- * + WebPage + breadcrumb) plus the project Article, a media ItemList
+ * + WebPage + breadcrumb) plus the project Article and a media ItemList
  * whose entries deep-link to the emitted /portfolio/<p>/<media> URLs
- * (Google's carousel surface), and one VideoObject per section video
- * alongside the cover video the Article builder already emits. When a
- * `mediaSlug` deep link is active the graph recenters on that media:
+ * (Google's carousel surface). Parent project pages deliberately declare
+ * no VideoObject: they are mixed-media case studies, not watch pages, so
+ * only the media deep link carries video markup. When a `mediaSlug` deep
+ * link is active the graph recenters on that media:
  * the WebPage gets the media URL + label + its own asset, a third crumb
  * level appears, and a dedicated ImageObject/VideoObject leads the
  * graph — matching the static media pages the generator emits.
@@ -918,7 +935,7 @@ export const generateProjectSchema = (
 
   const folder = project.folder || ATTR_VALUES.EMPTY
 
-  const description = toMetaDescription(firstSectionText(project.sections))
+  const description = projectDescriptionFor(project, title)
 
   const cover = buildMediaUrls(CDN_URLS.CDN_BASE, folder, project.cover || null)
 
@@ -928,7 +945,7 @@ export const generateProjectSchema = (
       : cover.source
     : `${NET_STRINGS.SITE_URL}${SCHEMA_STRINGS.SCHEMA_SHARE_IMAGE}`
 
-  const media = [...walkMedia(project.sections)]
+  const media = [...(project.cover?.src ? [project.cover] : []), ...walkMedia(project.sections)]
 
   // Deep-link slug per item — document-order numbering disambiguates
   // captions that collapse to the same slug, in lockstep with the
@@ -982,16 +999,10 @@ export const generateProjectSchema = (
       }
     : null
 
-  // A media deep link is a watch page — it declares only its own
-  // VideoObject (mediaEntity leads the graph), never the project's
-  // cover or sibling clips, so the single-video purpose stays
-  // unambiguous to Google's watch-page classifier.
-  const sectionVideos = activeMedia
-    ? []
-    : media
-        .filter((m) => m.isVideo)
-        .map((m) => videoObjectFor(m, folder, title, description, locale, project.date))
-
+  // Only a media deep link is a watch page — it declares its own
+  // VideoObject (mediaEntity leads the graph). The parent project is a
+  // mixed-media case study, so cover/sibling clips stay out of video
+  // structured data instead of failing Google's watch-page classifier.
   const rawThemes = project[SEARCH_THEMES_KEY]
 
   const pageKeywords = Array.isArray(rawThemes) ? rawThemes.join(', ') : ''
@@ -1052,9 +1063,8 @@ export const generateProjectSchema = (
   return [
     ...routeGraph,
     ...(mediaEntity ? [mediaEntity] : []),
-    ...generateProjectArticleSchema(project, slug, locale, Boolean(activeMedia)),
+    ...generateProjectArticleSchema(project, slug, locale, true),
     ...(mediaList ? [mediaList] : []),
-    ...sectionVideos,
   ]
 }
 
@@ -1073,11 +1083,13 @@ interface DocsSchemaNode {
  * is the only docs locale, so `inLanguage` is fixed to `en`.
  * @param docsPath Manifest-relative path ('' → the portal root).
  * @param node     Resolved manifest node (null at the root / on misses).
+ * @param description Node-specific meta description mirrored onto the page entity.
  * @returns JSON-LD entities for updateJsonLd().
  */
 export const generateDocsSchema = (
   docsPath: string,
-  node: DocsSchemaNode | null
+  node: DocsSchemaNode | null,
+  description?: string
 ): Record<string, unknown>[] => {
   const pageUrl = `${NET_STRINGS.SITE_URL}${ROUTE_PATHS.DOCS}${docsPath ? `/${docsPath}` : ''}`
 
@@ -1118,9 +1130,11 @@ export const generateDocsSchema = (
       name: 'Luis Krötz',
     },
     publisher: ORGANIZATION_REF,
-    description: isFile
-      ? `${String(node?.name)} — published as part of the luiskr.com documentation portal.`
-      : DOCS_STRINGS.SCHEMA_DESCRIPTION,
+    description:
+      description ||
+      (isFile
+        ? `${String(node?.name)} — published as part of the luiskr.com documentation portal.`
+        : DOCS_STRINGS.SCHEMA_DESCRIPTION),
     ...(isFile && node?.mtime ? { dateModified: node.mtime } : {}),
   }
 

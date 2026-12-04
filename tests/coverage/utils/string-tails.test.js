@@ -13,6 +13,10 @@ import {
   splitDrawSentences,
   toMetaDescription,
   excerptHeading,
+  fitSeoText,
+  fitSeoMediaLabel,
+  mediaTitleFor,
+  SEO_TITLE_MAX,
 } from '@core/utils/string.js'
 import { CHAR_STRINGS } from '@core/tokens/strings/chars.js'
 import { MEDIA_SLUG_MAX_LENGTH } from '@core/tokens/routes/aliases.js'
@@ -85,6 +89,20 @@ describe('string utils tails', () => {
     expect(mediaSlugSeq(seen, '')).toBe(CHAR_STRINGS.EMPTY)
   })
 
+  test('mediaSlugSeq reserves generated ordinals against literal numbered captions', () => {
+    const seen = new Map()
+
+    expect(mediaSlugSeq(seen, 'Tour')).toBe('tour')
+    expect(mediaSlugSeq(seen, 'Tour')).toBe('tour-2')
+    expect(mediaSlugSeq(seen, 'Tour 2')).toBe('tour-2-2')
+
+    const reversed = new Map()
+
+    expect(mediaSlugSeq(reversed, 'Tour 2')).toBe('tour-2')
+    expect(mediaSlugSeq(reversed, 'Tour')).toBe('tour')
+    expect(mediaSlugSeq(reversed, 'Tour')).toBe('tour-3')
+  })
+
   test('mediaSlugSeq caps monster labels on a hyphen boundary', () => {
     const seen = new Map()
     const long = `${'word '.repeat(50)}tail` // 200+ char label → over-long slug
@@ -135,6 +153,78 @@ describe('string utils tails', () => {
     expect(toMetaDescription('short', 160)).toBe('short')
     expect(toMetaDescription('')).toBe(CHAR_STRINGS.EMPTY)
     expect(toMetaDescription(null)).toBe(CHAR_STRINGS.EMPTY)
+  })
+
+  test('fitSeoText keeps short text and ellipsizes at word or character boundaries', () => {
+    expect(fitSeoText('alpha beta', 20)).toBe('alpha beta')
+    expect(fitSeoText('alpha beta gamma', 10)).toBe(`alpha${CHAR_STRINGS.ELLIPSIS}`)
+    expect(fitSeoText('alphabetagamma', 8)).toBe(`alphabe${CHAR_STRINGS.ELLIPSIS}`)
+    expect(fitSeoText(null, 8)).toBe(CHAR_STRINGS.EMPTY)
+  })
+
+  test('fitSeoMediaLabel preserves both caption edges', () => {
+    const caption = 'Transa article tour shared subject prefix alpha beta gamma omega'
+
+    expect(fitSeoMediaLabel('alpha beta', 20)).toBe('alpha beta')
+    expect(fitSeoMediaLabel(null, 20)).toBe(CHAR_STRINGS.EMPTY)
+    expect(fitSeoMediaLabel(caption, 20)).toBe(`Transa artic${CHAR_STRINGS.ELLIPSIS}a omega`)
+    expect(fitSeoMediaLabel('alphabetagammaomega', 8)).toBe(`alpha${CHAR_STRINGS.ELLIPSIS}ga`)
+    expect(fitSeoMediaLabel('alphabetagammaomega', 1)).toBe(CHAR_STRINGS.ELLIPSIS)
+  })
+
+  test('mediaTitleFor keeps a complete short asset/project/brand title', () => {
+    expect(mediaTitleFor('Project', 'Hero video', 'Brand')).toBe('Hero video | Project | Brand')
+  })
+
+  test('mediaTitleFor gives the unique asset label the full remaining budget', () => {
+    const title = mediaTitleFor(
+      'Project',
+      'A very long editorial media caption that would otherwise consume the whole SERP title budget',
+      'Brand'
+    )
+
+    expect(title.length).toBeLessThanOrEqual(SEO_TITLE_MAX)
+    expect(title.endsWith(' | Project')).toBe(true)
+    expect(title).not.toContain('Brand')
+    expect(title).toContain(CHAR_STRINGS.ELLIPSIS)
+  })
+
+  test('mediaTitleFor strips a repeated project prefix before truncating the asset', () => {
+    const title = mediaTitleFor(
+      'Dell Design System',
+      'Dell Design System Data Visualization: Area Chart component',
+      'Brand'
+    )
+
+    expect(title).toBe('Data Visualization: Are…Chart component | Dell Design System')
+    expect(title.length).toBeLessThanOrEqual(SEO_TITLE_MAX)
+  })
+
+  test('mediaTitleFor drops only the brand when the asset/project title fits', () => {
+    const label = 'a'.repeat(56)
+
+    expect(mediaTitleFor('P', label, 'A substantially long brand suffix')).toBe(`${label} | P`)
+  })
+
+  test('mediaTitleFor survives empty inputs and an exactly repeated project prefix', () => {
+    const project = 'A substantially longer project name that cannot fit alongside the asset'
+
+    expect(mediaTitleFor(null, 'a'.repeat(90), 'Brand').length).toBeLessThanOrEqual(SEO_TITLE_MAX)
+    expect(mediaTitleFor(project, null, 'Brand').length).toBeLessThanOrEqual(SEO_TITLE_MAX)
+    expect(mediaTitleFor(project, project, 'Brand').length).toBeLessThanOrEqual(SEO_TITLE_MAX)
+  })
+
+  test('mediaTitleFor compacts an overlong project name within the title budget', () => {
+    const title = mediaTitleFor(
+      'A substantially longer project name that cannot fit alongside the asset',
+      'Hero video',
+      'Brand'
+    )
+
+    expect(title.length).toBeLessThanOrEqual(SEO_TITLE_MAX)
+    expect(title.startsWith('Hero video | ')).toBe(true)
+    expect(title).toContain(CHAR_STRINGS.ELLIPSIS)
+    expect(title).not.toContain('project name')
   })
 
   test('excerptHeading keeps short text whole and ellipsizes long leads', () => {

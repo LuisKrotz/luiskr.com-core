@@ -58,6 +58,13 @@ export const DOCS_STRINGS = Object.freeze({
   /** JSON-LD description for the portal root/folder pages. */
   SCHEMA_DESCRIPTION:
     'Source code, documentation and quality reports for luiskr.com — browsable and indexable.',
+  /** SERP title segment that contextualizes short file/folder names. */
+  TITLE_CONTEXT: 'Documentation',
+  /** Meta-description template pieces for file/folder nodes — the docs
+   *  corpus is English-only, so these are not CMS translations. */
+  META_DESCRIPTION_PREFIX: 'Technical documentation for',
+  META_DESCRIPTION_SUFFIX:
+    'in the luiskr.com documentation archive, including implementation details, source references, and quality artifacts.',
   /** Boot-loader overlay copy — mirrors the space playground's system
    *  boot sequence with docs-context wording (English-only portal). */
   LOADER_TITLE: 'Docs system boot',

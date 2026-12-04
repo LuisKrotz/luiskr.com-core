@@ -51,4 +51,10 @@ describe('generateDocsSchema', () => {
     expect(page.dateModified).toBeUndefined()
     expect(page.datePublished).toBeUndefined()
   })
+
+  test('a node-specific description overrides the generated fallback', () => {
+    const [, page] = generateDocsSchema('docs/build.md', DOC_PAGE, 'Custom docs description')
+
+    expect(page.description).toBe('Custom docs description')
+  })
 })
