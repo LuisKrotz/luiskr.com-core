@@ -340,7 +340,7 @@ const videoObjectFor = (
     '@context': SCHEMA_STRINGS.SCHEMA_CONTEXT,
     '@type': 'VideoObject',
     name: media.label || `${title} Video`,
-    description: description || `Showcase video for ${title}`,
+    description,
     thumbnailUrl: [thumb],
     contentUrl: source,
     ...(uploadDate ? { uploadDate } : {}),

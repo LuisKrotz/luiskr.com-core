@@ -166,8 +166,10 @@ describe('string utils tails', () => {
     const caption = 'Transa article tour shared subject prefix alpha beta gamma omega'
 
     expect(fitSeoMediaLabel('alpha beta', 20)).toBe('alpha beta')
+    expect(fitSeoMediaLabel(null, 20)).toBe(CHAR_STRINGS.EMPTY)
     expect(fitSeoMediaLabel(caption, 20)).toBe(`Transa artic${CHAR_STRINGS.ELLIPSIS}a omega`)
     expect(fitSeoMediaLabel('alphabetagammaomega', 8)).toBe(`alpha${CHAR_STRINGS.ELLIPSIS}ga`)
+    expect(fitSeoMediaLabel('alphabetagammaomega', 1)).toBe(CHAR_STRINGS.ELLIPSIS)
   })
 
   test('mediaTitleFor keeps a complete short asset/project/brand title', () => {
@@ -196,6 +198,20 @@ describe('string utils tails', () => {
 
     expect(title).toBe('Data Visualization: Are…Chart component | Dell Design System')
     expect(title.length).toBeLessThanOrEqual(SEO_TITLE_MAX)
+  })
+
+  test('mediaTitleFor drops only the brand when the asset/project title fits', () => {
+    const label = 'a'.repeat(56)
+
+    expect(mediaTitleFor('P', label, 'A substantially long brand suffix')).toBe(`${label} | P`)
+  })
+
+  test('mediaTitleFor survives empty inputs and an exactly repeated project prefix', () => {
+    const project = 'A substantially longer project name that cannot fit alongside the asset'
+
+    expect(mediaTitleFor(null, 'a'.repeat(90), 'Brand').length).toBeLessThanOrEqual(SEO_TITLE_MAX)
+    expect(mediaTitleFor(project, null, 'Brand').length).toBeLessThanOrEqual(SEO_TITLE_MAX)
+    expect(mediaTitleFor(project, project, 'Brand').length).toBeLessThanOrEqual(SEO_TITLE_MAX)
   })
 
   test('mediaTitleFor compacts an overlong project name within the title budget', () => {
