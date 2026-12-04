@@ -128,9 +128,61 @@ export const fitSeoText = (text: string, max: number): string => {
 }
 
 /**
+ * Middle-ellipsizes an over-budget media label, preserving both its
+ * subject-establishing head and its distinguishing tail. Long documentary
+ * captions commonly share either edge, so single-edge truncation made
+ * distinct watch pages collide in search.
+ * @param text Media caption to fit.
+ * @param max Character budget.
+ * @returns Caption no longer than `max`.
+ */
+export const fitSeoMediaLabel = (text: string, max: number): string => {
+  const clean = String(text || ATTR_VALUES.EMPTY)
+    .replace(/\s+/g, CHAR_STRINGS.SPACE_CHAR)
+    .trim()
+
+  if (clean.length <= max) return clean
+
+  const headMax = Math.ceil((max - 1) * 0.6)
+  const tailMax = max - 1 - headMax
+  const head = clean.slice(0, headMax).trim()
+  const tail = tailMax ? clean.slice(clean.length - tailMax).trim() : ATTR_VALUES.EMPTY
+
+  return `${head}${CHAR_STRINGS.ELLIPSIS}${tail}`
+}
+
+/**
+ * Removes a redundant project-name prefix from a long media caption before
+ * truncation — CMS captions often repeat the project title, spending the
+ * SERP budget twice and pushing the asset's distinguishing words out.
+ * @param label Media asset caption.
+ * @param projectName Project display name.
+ * @returns Caption without the redundant prefix when present.
+ */
+const mediaLabelWithoutProject = (label: string, projectName: string): string => {
+  const cleanLabel = String(label || ATTR_VALUES.EMPTY)
+    .replace(/\s+/g, CHAR_STRINGS.SPACE_CHAR)
+    .trim()
+  const cleanProject = String(projectName || ATTR_VALUES.EMPTY)
+    .replace(/\s+/g, CHAR_STRINGS.SPACE_CHAR)
+    .trim()
+
+  if (!cleanProject || !cleanLabel.toLowerCase().startsWith(cleanProject.toLowerCase())) {
+    return cleanLabel
+  }
+
+  return (
+    cleanLabel
+      .slice(cleanProject.length)
+      .replace(/^[\s:;,–—|_-]+/, ATTR_VALUES.EMPTY)
+      .trim() || cleanLabel
+  )
+}
+
+/**
  * Builds a media watch-page title inside the SERP budget — asset first,
- * project second when it fits, brand last. Kept in lockstep with the
- * build-time mediaTitleOf in shared/scripts/build/build-locale-pages.mjs.
+ * project second only when the complete asset label still leaves room,
+ * brand last. Kept in lockstep with build-time mediaTitleOf.
  * @param projectName Project display name.
  * @param label Media asset caption.
  * @param brand Site brand suffix.
@@ -143,14 +195,14 @@ export const mediaTitleFor = (projectName: string, label: string, brand: string)
 
   if (full.length <= SEO_TITLE_MAX) return full
 
-  const withProjectBudget =
-    SEO_TITLE_MAX - brandSuffix.length - projectName.length - separator.length
+  const assetLabel = mediaLabelWithoutProject(label, projectName)
+  const projectVersion = `${assetLabel}${separator}${projectName}${brandSuffix}`
 
-  if (withProjectBudget >= 24) {
-    return `${fitSeoText(label, withProjectBudget)}${separator}${projectName}${brandSuffix}`
-  }
+  if (projectVersion.length <= SEO_TITLE_MAX) return projectVersion
 
-  return `${fitSeoText(label, SEO_TITLE_MAX - brandSuffix.length)}${brandSuffix}`
+  const labelBudget = SEO_TITLE_MAX - brandSuffix.length
+
+  return `${fitSeoMediaLabel(assetLabel, labelBudget)}${brandSuffix}`
 }
 
 /**

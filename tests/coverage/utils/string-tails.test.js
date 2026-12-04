@@ -14,6 +14,7 @@ import {
   toMetaDescription,
   excerptHeading,
   fitSeoText,
+  fitSeoMediaLabel,
   mediaTitleFor,
   SEO_TITLE_MAX,
 } from '@core/utils/string.js'
@@ -147,11 +148,19 @@ describe('string utils tails', () => {
     expect(fitSeoText(null, 8)).toBe(CHAR_STRINGS.EMPTY)
   })
 
+  test('fitSeoMediaLabel preserves both caption edges', () => {
+    const caption = 'Transa article tour shared subject prefix alpha beta gamma omega'
+
+    expect(fitSeoMediaLabel('alpha beta', 20)).toBe('alpha beta')
+    expect(fitSeoMediaLabel(caption, 20)).toBe(`Transa artic${CHAR_STRINGS.ELLIPSIS}a omega`)
+    expect(fitSeoMediaLabel('alphabetagammaomega', 8)).toBe(`alpha${CHAR_STRINGS.ELLIPSIS}ga`)
+  })
+
   test('mediaTitleFor keeps a complete short asset/project/brand title', () => {
     expect(mediaTitleFor('Project', 'Hero video', 'Brand')).toBe('Hero video | Project | Brand')
   })
 
-  test('mediaTitleFor truncates the asset while retaining project context', () => {
+  test('mediaTitleFor gives the unique asset label the full remaining budget', () => {
     const title = mediaTitleFor(
       'Project',
       'A very long editorial media caption that would otherwise consume the whole SERP title budget',
@@ -159,19 +168,32 @@ describe('string utils tails', () => {
     )
 
     expect(title.length).toBeLessThanOrEqual(SEO_TITLE_MAX)
-    expect(title).toContain(' | Project | Brand')
+    expect(title.endsWith(' | Brand')).toBe(true)
+    expect(title).not.toContain('Project')
     expect(title).toContain(CHAR_STRINGS.ELLIPSIS)
   })
 
-  test('mediaTitleFor drops project context when the project name cannot fit', () => {
+  test('mediaTitleFor strips a repeated project prefix before truncating the asset', () => {
     const title = mediaTitleFor(
-      'A substantially longer project name',
-      'A very long editorial media caption that would otherwise consume the whole SERP title budget',
+      'Dell Design System',
+      'Dell Design System Data Visualization: Area Chart component',
+      'Brand'
+    )
+
+    expect(title).toBe('Data Visualization: Area Chart component | Brand')
+    expect(title.length).toBeLessThanOrEqual(SEO_TITLE_MAX)
+  })
+
+  test('mediaTitleFor drops an overlong project name but keeps a short asset intact', () => {
+    const title = mediaTitleFor(
+      'A substantially longer project name that cannot fit alongside the asset',
+      'Hero video',
       'Brand'
     )
 
     expect(title.length).toBeLessThanOrEqual(SEO_TITLE_MAX)
     expect(title.endsWith(' | Brand')).toBe(true)
+    expect(title).toContain('Hero video')
     expect(title).not.toContain('project name')
   })
 

@@ -88,7 +88,7 @@ interface ProjectMediaNode {
   size?: Array<number | string>
 }
 
-/** Project translation slice the Article/VideoObject builders read — cover drives both image variants and the optional VideoObject. */
+/** Project translation slice the Article/media builders read — cover drives the hero image and, on its own deep link, the hero watch-page media entity. */
 interface ProjectSchemaSource {
   title?: string
   folder?: string
@@ -878,7 +878,7 @@ export const resolveProjectMedia = (
 ): { media: ProjectMediaNode; urls: ReturnType<typeof buildMediaUrls> } | null => {
   if (!project || !mediaSlug) return null
 
-  const media = [...walkMedia(project.sections)]
+  const media = [...(project.cover?.src ? [project.cover] : []), ...walkMedia(project.sections)]
 
   const slugSeen = new Map<string, number>()
 
@@ -935,7 +935,7 @@ export const generateProjectSchema = (
       : cover.source
     : `${NET_STRINGS.SITE_URL}${SCHEMA_STRINGS.SCHEMA_SHARE_IMAGE}`
 
-  const media = [...walkMedia(project.sections)]
+  const media = [...(project.cover?.src ? [project.cover] : []), ...walkMedia(project.sections)]
 
   // Deep-link slug per item — document-order numbering disambiguates
   // captions that collapse to the same slug, in lockstep with the
