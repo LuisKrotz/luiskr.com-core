@@ -151,6 +151,11 @@ export const fitSeoMediaLabel = (text: string, max: number): string => {
   return `${head}${CHAR_STRINGS.ELLIPSIS}${tail}`
 }
 
+/** Project-context budget inside a truncated watch title — long enough
+ *  to keep portfolio names recognizable while preserving most of the SERP
+ *  budget for the unique asset caption. */
+const SEO_TITLE_PROJECT_MAX = 24
+
 /**
  * Removes a redundant project-name prefix from a long media caption before
  * truncation — CMS captions often repeat the project title, spending the
@@ -181,8 +186,9 @@ const mediaLabelWithoutProject = (label: string, projectName: string): string =>
 
 /**
  * Builds a media watch-page title inside the SERP budget — asset first,
- * project second only when the complete asset label still leaves room,
- * brand last. Kept in lockstep with build-time mediaTitleOf.
+ * project second, brand last. The brand is a luxury afford only when
+ * the complete title fits; long captions keep the project because it is
+ * the distinguishing context. Kept in lockstep with build-time mediaTitleOf.
  * @param projectName Project display name.
  * @param label Media asset caption.
  * @param brand Site brand suffix.
@@ -196,13 +202,15 @@ export const mediaTitleFor = (projectName: string, label: string, brand: string)
   if (full.length <= SEO_TITLE_MAX) return full
 
   const assetLabel = mediaLabelWithoutProject(label, projectName)
-  const projectVersion = `${assetLabel}${separator}${projectName}${brandSuffix}`
+  const projectVersion = `${assetLabel}${separator}${projectName}`
 
   if (projectVersion.length <= SEO_TITLE_MAX) return projectVersion
 
-  const labelBudget = SEO_TITLE_MAX - brandSuffix.length
+  const projectLabel = fitSeoMediaLabel(projectName, SEO_TITLE_PROJECT_MAX)
+  const projectSuffix = `${separator}${projectLabel}`
+  const labelBudget = SEO_TITLE_MAX - projectSuffix.length
 
-  return `${fitSeoMediaLabel(assetLabel, labelBudget)}${brandSuffix}`
+  return `${fitSeoMediaLabel(assetLabel, labelBudget)}${projectSuffix}`
 }
 
 /**
@@ -374,9 +382,21 @@ export const mediaSlugSeq = (seen: Map<string, number>, label: string): string =
 
   if (!base) return ATTR_VALUES.EMPTY
 
-  const ordinal = seen.get(base) ?? 0
+  let ordinal = seen.get(base) ?? 0
+  let candidate
 
-  seen.set(base, ordinal + 1)
+  // Reserve every generated ordinal as a slug in its own right. A caption
+  // literally named "Tour 2" slugifies to the same `tour-2` a duplicate
+  // "Tour" would generate, so allocation skips/reserves collisions instead
+  // of letting two distinct assets share one watch URL.
+  do {
+    ordinal += 1
+    candidate = ordinal === 1 ? base : `${base}-${ordinal}`
+  } while (seen.has(candidate))
 
-  return ordinal ? `${base}-${ordinal + 1}` : base
+  seen.set(base, ordinal)
+
+  if (candidate !== base) seen.set(candidate, 1)
+
+  return candidate
 }

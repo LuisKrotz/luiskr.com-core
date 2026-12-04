@@ -89,6 +89,20 @@ describe('string utils tails', () => {
     expect(mediaSlugSeq(seen, '')).toBe(CHAR_STRINGS.EMPTY)
   })
 
+  test('mediaSlugSeq reserves generated ordinals against literal numbered captions', () => {
+    const seen = new Map()
+
+    expect(mediaSlugSeq(seen, 'Tour')).toBe('tour')
+    expect(mediaSlugSeq(seen, 'Tour')).toBe('tour-2')
+    expect(mediaSlugSeq(seen, 'Tour 2')).toBe('tour-2-2')
+
+    const reversed = new Map()
+
+    expect(mediaSlugSeq(reversed, 'Tour 2')).toBe('tour-2')
+    expect(mediaSlugSeq(reversed, 'Tour')).toBe('tour')
+    expect(mediaSlugSeq(reversed, 'Tour')).toBe('tour-3')
+  })
+
   test('mediaSlugSeq caps monster labels on a hyphen boundary', () => {
     const seen = new Map()
     const long = `${'word '.repeat(50)}tail` // 200+ char label → over-long slug
@@ -168,8 +182,8 @@ describe('string utils tails', () => {
     )
 
     expect(title.length).toBeLessThanOrEqual(SEO_TITLE_MAX)
-    expect(title.endsWith(' | Brand')).toBe(true)
-    expect(title).not.toContain('Project')
+    expect(title.endsWith(' | Project')).toBe(true)
+    expect(title).not.toContain('Brand')
     expect(title).toContain(CHAR_STRINGS.ELLIPSIS)
   })
 
@@ -180,11 +194,11 @@ describe('string utils tails', () => {
       'Brand'
     )
 
-    expect(title).toBe('Data Visualization: Area Chart component | Brand')
+    expect(title).toBe('Data Visualization: Are…Chart component | Dell Design System')
     expect(title.length).toBeLessThanOrEqual(SEO_TITLE_MAX)
   })
 
-  test('mediaTitleFor drops an overlong project name but keeps a short asset intact', () => {
+  test('mediaTitleFor compacts an overlong project name within the title budget', () => {
     const title = mediaTitleFor(
       'A substantially longer project name that cannot fit alongside the asset',
       'Hero video',
@@ -192,8 +206,8 @@ describe('string utils tails', () => {
     )
 
     expect(title.length).toBeLessThanOrEqual(SEO_TITLE_MAX)
-    expect(title.endsWith(' | Brand')).toBe(true)
-    expect(title).toContain('Hero video')
+    expect(title.startsWith('Hero video | ')).toBe(true)
+    expect(title).toContain(CHAR_STRINGS.ELLIPSIS)
     expect(title).not.toContain('project name')
   })
 

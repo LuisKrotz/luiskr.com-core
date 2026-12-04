@@ -221,6 +221,28 @@ describe('rich-result schema fields', () => {
     expect(image.height).toBeUndefined()
   })
 
+  test('numbered caption collisions keep distinct watch URLs', () => {
+    const node = {
+      title: TEST_TEXT.HEADING,
+      folder: 'covers/',
+      cover: { src: 'cover-tour', label: 'Tour' },
+      sections: [
+        [
+          { src: 'section-tour', label: 'Tour' },
+          { src: 'literal-numbered-tour', label: 'Tour 2' },
+        ],
+      ],
+    }
+    const graph = generateProjectSchema(node, TEST_PROJECTS.CICB)
+    const urls = graph
+      .find((e) => e['@type'] === 'ItemList')
+      .itemListElement.map((item) => item.url)
+
+    expect(new Set(urls).size).toBe(3)
+    expect(urls).toEqual([`${URL_P}/tour`, `${URL_P}/tour-2`, `${URL_P}/tour-2-2`])
+    expect(resolveProjectMedia(node, 'tour-2-2').media.src).toBe('literal-numbered-tour')
+  })
+
   test('resolveProjectMedia walks document-order slugs', () => {
     expect(resolveProjectMedia(null, 'x')).toBeNull()
     expect(resolveProjectMedia(projectNode, undefined)).toBeNull()
