@@ -19,6 +19,7 @@ import { NET_STRINGS } from '@core/tokens/strings/net.js'
 import { SCHEMA_STRINGS } from '@core/tokens/strings/schema.js'
 import { CHAR_STRINGS } from '@core/tokens/strings/chars.js'
 import {
+  creditCreatorFor,
   creditLicenseUrlFor,
   creditTextFor,
   mediaProvenanceFields,
@@ -148,6 +149,7 @@ const mediaProvenanceFor = (
       licenseUrl: creditLicenseUrlFor(credit),
       copyrightNotice: credit,
       creditText: creditTextFor(credit, subject || ATTR_VALUES.EMPTY),
+      creator: creditCreatorFor(credit),
     })
   }
 
@@ -295,22 +297,22 @@ function* walkMedia(node: unknown): Generator<ProjectMediaNode, void, void> {
 }
 
 /**
- * First text string in the nested sections array — the same paragraph
- * the project view promotes to the meta description, reused here so
- * Article/VideoObject descriptions match the emitted page text.
+ * Text strings in the nested sections array, flattened in document order —
+ * the project view promotes this copy to the meta description, reused here
+ * so Article/VideoObject descriptions match the emitted page text. The
+ * compactor downstream applies the SERP character budget; aggregating the
+ * lead paragraphs prevents a one-sentence intro from becoming a thin snippet.
  */
 const firstSectionText = (node: unknown): string => {
-  if (typeof node === TYPE_STRINGS.STRING) return node as string
+  const collect = (value: unknown): string[] => {
+    if (typeof value === TYPE_STRINGS.STRING) return [value as string]
 
-  if (Array.isArray(node)) {
-    for (const item of node) {
-      const found = firstSectionText(item)
+    if (Array.isArray(value)) return value.flatMap((item) => collect(item))
 
-      if (found) return found
-    }
+    return []
   }
 
-  return ATTR_VALUES.EMPTY
+  return collect(node).join(CHAR_STRINGS.SPACE_CHAR)
 }
 
 /**
@@ -721,6 +723,9 @@ interface StarBodySchemaOptions {
   facts?: Array<{ label?: string; value?: string }>
   /** Dossier gallery media — only source-backed assets enter the graph. */
   media?: StarBodyMedia
+  /** ISO acquisition stamp for the dossier's downloaded media — emitted as
+   *  VideoObject.uploadDate (the date the copy entered this site's catalog). */
+  mediaUploadDate?: string
   /** Locale code — resolved to BCP-47 via LOCALE_TAGS. */
   lang?: string
 }
@@ -758,7 +763,7 @@ interface StarBodyMedia {
 export const generateStarBodySchema = (
   options: StarBodySchemaOptions
 ): Record<string, unknown>[] => {
-  const { url, indexUrl, indexName, name, tagline, facts, media, lang } = options
+  const { url, indexUrl, indexName, name, tagline, facts, media, mediaUploadDate, lang } = options
 
   const bcp = (lang && LOCALE_TAGS[lang]?.bcp) || lang || LOCALES.EN
 
@@ -800,6 +805,7 @@ export const generateStarBodySchema = (
       description: `${name} — ${video.caption || tagline || name}`,
       thumbnailUrl: [poster],
       contentUrl: video.src,
+      ...(mediaUploadDate ? { uploadDate: mediaUploadDate } : {}),
       inLanguage: bcp,
       isFamilyFriendly: true,
       isAccessibleForFree: true,
@@ -1073,11 +1079,13 @@ interface DocsSchemaNode {
  * is the only docs locale, so `inLanguage` is fixed to `en`.
  * @param docsPath Manifest-relative path ('' → the portal root).
  * @param node     Resolved manifest node (null at the root / on misses).
+ * @param description Node-specific meta description mirrored onto the page entity.
  * @returns JSON-LD entities for updateJsonLd().
  */
 export const generateDocsSchema = (
   docsPath: string,
-  node: DocsSchemaNode | null
+  node: DocsSchemaNode | null,
+  description?: string
 ): Record<string, unknown>[] => {
   const pageUrl = `${NET_STRINGS.SITE_URL}${ROUTE_PATHS.DOCS}${docsPath ? `/${docsPath}` : ''}`
 
@@ -1118,9 +1126,11 @@ export const generateDocsSchema = (
       name: 'Luis Krötz',
     },
     publisher: ORGANIZATION_REF,
-    description: isFile
-      ? `${String(node?.name)} — published as part of the luiskr.com documentation portal.`
-      : DOCS_STRINGS.SCHEMA_DESCRIPTION,
+    description:
+      description ||
+      (isFile
+        ? `${String(node?.name)} — published as part of the luiskr.com documentation portal.`
+        : DOCS_STRINGS.SCHEMA_DESCRIPTION),
     ...(isFile && node?.mtime ? { dateModified: node.mtime } : {}),
   }
 

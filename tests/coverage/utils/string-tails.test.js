@@ -13,6 +13,9 @@ import {
   splitDrawSentences,
   toMetaDescription,
   excerptHeading,
+  fitSeoText,
+  mediaTitleFor,
+  SEO_TITLE_MAX,
 } from '@core/utils/string.js'
 import { CHAR_STRINGS } from '@core/tokens/strings/chars.js'
 import { MEDIA_SLUG_MAX_LENGTH } from '@core/tokens/routes/aliases.js'
@@ -135,6 +138,41 @@ describe('string utils tails', () => {
     expect(toMetaDescription('short', 160)).toBe('short')
     expect(toMetaDescription('')).toBe(CHAR_STRINGS.EMPTY)
     expect(toMetaDescription(null)).toBe(CHAR_STRINGS.EMPTY)
+  })
+
+  test('fitSeoText keeps short text and ellipsizes at word or character boundaries', () => {
+    expect(fitSeoText('alpha beta', 20)).toBe('alpha beta')
+    expect(fitSeoText('alpha beta gamma', 10)).toBe(`alpha${CHAR_STRINGS.ELLIPSIS}`)
+    expect(fitSeoText('alphabetagamma', 8)).toBe(`alphabe${CHAR_STRINGS.ELLIPSIS}`)
+    expect(fitSeoText(null, 8)).toBe(CHAR_STRINGS.EMPTY)
+  })
+
+  test('mediaTitleFor keeps a complete short asset/project/brand title', () => {
+    expect(mediaTitleFor('Project', 'Hero video', 'Brand')).toBe('Hero video | Project | Brand')
+  })
+
+  test('mediaTitleFor truncates the asset while retaining project context', () => {
+    const title = mediaTitleFor(
+      'Project',
+      'A very long editorial media caption that would otherwise consume the whole SERP title budget',
+      'Brand'
+    )
+
+    expect(title.length).toBeLessThanOrEqual(SEO_TITLE_MAX)
+    expect(title).toContain(' | Project | Brand')
+    expect(title).toContain(CHAR_STRINGS.ELLIPSIS)
+  })
+
+  test('mediaTitleFor drops project context when the project name cannot fit', () => {
+    const title = mediaTitleFor(
+      'A substantially longer project name',
+      'A very long editorial media caption that would otherwise consume the whole SERP title budget',
+      'Brand'
+    )
+
+    expect(title.length).toBeLessThanOrEqual(SEO_TITLE_MAX)
+    expect(title.endsWith(' | Brand')).toBe(true)
+    expect(title).not.toContain('project name')
   })
 
   test('excerptHeading keeps short text whole and ellipsizes long leads', () => {

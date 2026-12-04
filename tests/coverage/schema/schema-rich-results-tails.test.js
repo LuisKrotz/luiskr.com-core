@@ -91,7 +91,7 @@ describe('rich-result schema fields', () => {
     const credit = Object.keys(MEDIA_CREDIT_SOURCES)[0]
 
     // image + credit → the representative ImageObject resolves the
-    // source's terms and drops the site-person creator ref.
+    // source's terms and credits its originating organization.
     const credited = generateRouteSchema({
       url: `${NET_STRINGS.SITE_URL}/sf/sol`,
       name: '',
@@ -102,7 +102,7 @@ describe('rich-result schema fields', () => {
     const creditedPage = credited.find((e) => e['@type'] === 'WebPage')
 
     expect(creditedPage.primaryImageOfPage.license).toBe(MEDIA_CREDIT_SOURCES[credit].licenseUrl)
-    expect(creditedPage.primaryImageOfPage.creator).toBeUndefined()
+    expect(creditedPage.primaryImageOfPage.creator.name).toBe(MEDIA_CREDIT_SOURCES[credit].source)
 
     // imageCredit without image → the SHARE_IMAGE fallback stays
     // site-owned (license + creator present).
