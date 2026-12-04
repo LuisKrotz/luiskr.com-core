@@ -896,11 +896,12 @@ export const resolveProjectMedia = (
 
 /**
  * Complete project-page JSON-LD graph — the route base (Org + WebSite
- * + WebPage + breadcrumb) plus the project Article, a media ItemList
+ * + WebPage + breadcrumb) plus the project Article and a media ItemList
  * whose entries deep-link to the emitted /portfolio/<p>/<media> URLs
- * (Google's carousel surface), and one VideoObject per section video
- * alongside the cover video the Article builder already emits. When a
- * `mediaSlug` deep link is active the graph recenters on that media:
+ * (Google's carousel surface). Parent project pages deliberately declare
+ * no VideoObject: they are mixed-media case studies, not watch pages, so
+ * only the media deep link carries video markup. When a `mediaSlug` deep
+ * link is active the graph recenters on that media:
  * the WebPage gets the media URL + label + its own asset, a third crumb
  * level appears, and a dedicated ImageObject/VideoObject leads the
  * graph — matching the static media pages the generator emits.
@@ -988,16 +989,10 @@ export const generateProjectSchema = (
       }
     : null
 
-  // A media deep link is a watch page — it declares only its own
-  // VideoObject (mediaEntity leads the graph), never the project's
-  // cover or sibling clips, so the single-video purpose stays
-  // unambiguous to Google's watch-page classifier.
-  const sectionVideos = activeMedia
-    ? []
-    : media
-        .filter((m) => m.isVideo)
-        .map((m) => videoObjectFor(m, folder, title, description, locale, project.date))
-
+  // Only a media deep link is a watch page — it declares its own
+  // VideoObject (mediaEntity leads the graph). The parent project is a
+  // mixed-media case study, so cover/sibling clips stay out of video
+  // structured data instead of failing Google's watch-page classifier.
   const rawThemes = project[SEARCH_THEMES_KEY]
 
   const pageKeywords = Array.isArray(rawThemes) ? rawThemes.join(', ') : ''
@@ -1058,9 +1053,8 @@ export const generateProjectSchema = (
   return [
     ...routeGraph,
     ...(mediaEntity ? [mediaEntity] : []),
-    ...generateProjectArticleSchema(project, slug, locale, Boolean(activeMedia)),
+    ...generateProjectArticleSchema(project, slug, locale, true),
     ...(mediaList ? [mediaList] : []),
-    ...sectionVideos,
   ]
 }
 

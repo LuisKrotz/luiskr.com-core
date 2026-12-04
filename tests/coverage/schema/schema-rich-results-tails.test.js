@@ -147,12 +147,9 @@ describe('rich-result schema fields', () => {
 
     expect(page.keywords).toBe(`${TEST_TEXT.HEADING}, ${TEST_TEXT.SECOND}`)
     expect(page.mainEntity['@id']).toBe(`${URL_P}#article`)
-    // Section videos still emit VideoObjects with the new fields.
-    const videos = graph.filter((e) => e['@type'] === 'VideoObject')
-    expect(videos.length).toBeGreaterThanOrEqual(2)
-    expect(videos[0].uploader['@id']).toBe(`${NET_STRINGS.SITE_URL}#person`)
-    expect(videos[0].isFamilyFriendly).toBe(true)
-    expect(videos[0].requiresSubscription).toBe(false)
+    // Parent case studies are mixed-media pages, not watch pages — only
+    // media deep links may declare VideoObjects.
+    expect(graph.some((e) => e['@type'] === 'VideoObject')).toBe(false)
   })
 
   test('video watch page declares a single #video entity + og mainEntity', () => {
