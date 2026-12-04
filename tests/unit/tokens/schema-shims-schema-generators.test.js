@@ -333,6 +333,21 @@ describe('schema generators', () => {
     expect(missGraph.find((e) => e['@type'] === 'ImageObject')).toBeUndefined()
   })
 
+  test('generateProjectSchema gives media-only watch pages a fallback description', () => {
+    const project = {
+      title: TEST_TEXT.HEADING,
+      folder: 'p/',
+      sections: [[{ src: 'vid-one', label: 'Vid One', isVideo: true }]],
+    }
+
+    const graph = generateProjectSchema(project, TEST_PROJECTS.CICB, 'en', 'vid-one')
+    const webPage = graph.find((e) => e['@type'] === 'WebPage')
+    const video = graph.find((e) => e['@type'] === 'VideoObject')
+
+    expect(webPage.description).toContain('Case study')
+    expect(video.description).toBe(webPage.description)
+  })
+
   test('generateProjectSchema on a deep link declares only its own VideoObject', () => {
     const project = {
       title: TEST_TEXT.HEADING,

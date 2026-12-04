@@ -316,6 +316,18 @@ const firstSectionText = (node: unknown): string => {
 }
 
 /**
+ * Project description shared by Article and media watch entities. Media-only
+ * sections carry no paragraph text, so the fallback keeps crawlers from
+ * receiving an empty required description on an otherwise valid watch page.
+ * @param project Localized project translation node.
+ * @param title Plain-text project title.
+ * @returns SERP-sized section copy, or a project-specific case-study summary.
+ */
+const projectDescriptionFor = (project: ProjectSchemaSource, title: string): string =>
+  toMetaDescription(firstSectionText(project.sections)) ||
+  `Case study for ${title} built by Software Engineer Luis Krötz.`
+
+/**
  * VideoObject entity for one media descriptor — contentUrl points at
  * the CDN mp4 and thumbnailUrl at its jpg poster, the two
  * URLs Google's video crawler needs to index the asset. The eligibility
@@ -391,9 +403,7 @@ export const generateProjectArticleSchema = (
     ? [cover.isVideo ? cover.thumb : cover.source]
     : [`${NET_STRINGS.SITE_URL}${SCHEMA_STRINGS.SCHEMA_SHARE_IMAGE}`]
 
-  const description =
-    toMetaDescription(firstSectionText(project.sections)) ||
-    `Case study for ${title} built by Software Engineer Luis Krötz.`
+  const description = projectDescriptionFor(project, title)
 
   // The project's own query vocabulary — Google reads Article.keywords
   // the way it reads WebPage.keywords, and Bing/Yandex still weight it.
@@ -925,7 +935,7 @@ export const generateProjectSchema = (
 
   const folder = project.folder || ATTR_VALUES.EMPTY
 
-  const description = toMetaDescription(firstSectionText(project.sections))
+  const description = projectDescriptionFor(project, title)
 
   const cover = buildMediaUrls(CDN_URLS.CDN_BASE, folder, project.cover || null)
 
