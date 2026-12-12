@@ -6,7 +6,6 @@ import { jest } from '@jest/globals'
 import { LOCALES, THEME } from '@core/constants.js'
 import store from '@core/store.js'
 
-import '@website/components/feedback/CookieBanner.js'
 import {
   DATA_MUTATIONS,
   LANG_MUTATIONS,

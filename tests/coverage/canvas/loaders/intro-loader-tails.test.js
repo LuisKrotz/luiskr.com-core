@@ -7,7 +7,6 @@ import store from '@core/store.js'
 
 import { IntroLoader } from '@core/utils/canvas/loaders/intro-loader.js'
 
-import '@website/components/feedback/CookieBanner.js'
 import { PREF_MUTATIONS, LANG_MUTATIONS } from '@core/tokens/events/mutations.js'
 import { CACHE_STORAGE_KEYS } from '@core/tokens/data/storage.js'
 

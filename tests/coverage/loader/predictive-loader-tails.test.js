@@ -5,8 +5,6 @@
 import { jest } from '@jest/globals'
 import _store from '@core/store.js'
 
-import '@website/components/feedback/CookieBanner.js'
-
 import { TEST_URLS, TEST_PROJECTS } from '@tests/fixtures/test-constants.js'
 import { HTML_TAGS } from '@core/tokens/elements/html.js'
 import { LINK_ATTRS } from '@core/tokens/attrs/link.js'

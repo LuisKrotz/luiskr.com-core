@@ -17,7 +17,6 @@ export const PREF_STORAGE_KEYS = Object.freeze({
   THEME: 'theme',
   STATS_FOR_NERDS: 'statsForNerds',
   SHOW_GRID: 'showGrid',
-  COOKIE: 'cookie',
   SPACE_PLAYGROUND: 'spacePlayground',
 })
 

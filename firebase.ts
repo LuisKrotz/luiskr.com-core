@@ -87,7 +87,7 @@ const getAuthDomain = () => {
 /**
  * Firebase project configuration. apiKey resolves at runtime; the rest are
  * public project identifiers (auth domain, RTDB URL, project id, storage
- * bucket, sender id, app id, analytics measurement id).
+ * bucket, sender id, and app id).
  */
 const firebaseConfig = {
   apiKey: getApiKey(),
@@ -97,7 +97,6 @@ const firebaseConfig = {
   storageBucket: 'luiskr-com.appspot.com',
   messagingSenderId: '967717102790',
   appId: '1:967717102790:web:eea19f216fd097a08163c7',
-  measurementId: 'G-66F5L8CS9F',
 }
 
 /**

@@ -7,7 +7,6 @@ import '@core/utils/data/sanitize.js'
 
 import { glContextOptions } from '@core/utils/gpu/gpu-info.js'
 
-import '@website/components/feedback/CookieBanner.js'
 import '@website/components/home/ContactSection.js'
 import '@website/views/not-found/NotFound.js'
 import { CHAR_STRINGS } from '@core/tokens/strings/chars.js'

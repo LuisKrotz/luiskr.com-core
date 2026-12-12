@@ -6,7 +6,6 @@ import { jest } from '@jest/globals'
 import '@core/utils/data/sanitize.js'
 
 import { wasmCSS, calcWasmSkeletonStyle } from '@core/utils/wasm/wasm-css.js'
-import '@website/components/feedback/CookieBanner.js'
 import '@website/components/home/ContactSection.js'
 import '@website/views/not-found/NotFound.js'
 import { COMMON_ATTRS } from '@core/tokens/attrs/common.js'

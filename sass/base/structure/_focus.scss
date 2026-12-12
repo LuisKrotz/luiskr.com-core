@@ -12,11 +12,11 @@
 //  (IBM style_focus_visible). `:focus-visible` keeps it keyboard-only —
 //  pointer clicks never paint the ring.
 //
-//  `:focus` scroll-margin — the fixed nav rides over the page top and the
-//  consent banner over the bottom; when the browser auto-scrolls a newly
-//  focused control into view it can park it UNDER that chrome. Margins
-//  push the scroll destination clear on both edges so the focused element
-//  always lands visible (IBM element_tabbable_unobscured).
+//  `:focus` scroll-margin — the fixed nav rides over the page top; when
+//  the browser auto-scrolls a newly focused control into view it can park
+//  it UNDER that chrome. Margins push the scroll destination clear on both
+//  edges so the focused element always lands visible (IBM
+//  element_tabbable_unobscured).
 //
 //  Two delivery paths consume this one authored file:
 //    1. Document: `@import 'structure/focus'` inside _structure.scss —
@@ -57,10 +57,9 @@ html.high-contrast,
   }
 }
 
-// --cookie-banner-h is published at runtime (0px when the banner is
-// dismissed), so the bottom margin tracks the real chrome height; the
-// top margin covers the nav bar + its resting offset.
+// The top margin covers the nav bar + its resting offset; the bottom
+// margin keeps footer-adjacent targets clear of the viewport edge.
 :focus {
   scroll-margin-top: var(--space-10xl);
-  scroll-margin-bottom: calc(var(--cookie-banner-h) + var(--space-lg));
+  scroll-margin-bottom: var(--space-lg);
 }

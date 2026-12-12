@@ -259,7 +259,6 @@ awards-carousel,
 custom-carousel,
 preferences-modal,
 lang-dialog,
-cookie-banner,
 portfolio-related,
 media-figure,
 media-expanded {
@@ -268,17 +267,6 @@ media-expanded {
 
 draw-text {
   display: inline;
-}
-
-// Routed content host (#main). No .modal-open fixed-position pin: it
-// pulled the whole routed tree out of flow (scrollHeight collapsed to
-// the viewport, scrollY clamped to 0 — the page jumped under the
-// modal). The native dialog's inert top layer is the scroll lock now;
-// Safari's lifted-dialog patch pins body itself.
-main {
-  // Clearance for the fixed cookie banner — without it the banner covers
-  // the page bottom (legal footer unreachable) until consent is answered.
-  padding-bottom: var(--cookie-banner-h);
 }
 
 #main {

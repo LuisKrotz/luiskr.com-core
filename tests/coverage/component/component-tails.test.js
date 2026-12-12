@@ -5,7 +5,7 @@
 import _store from '@core/store.js'
 import { BaseComponent } from '@core/Component.js'
 
-import '@website/components/feedback/CookieBanner.js'
+import '@website/components/feedback/SiteToast.js'
 import { COMPONENT_TAGS } from '@core/tokens/elements/components.js'
 import { HTML_TAGS } from '@core/tokens/elements/html.js'
 
@@ -14,7 +14,7 @@ const flush = (ms = 60) => new Promise((r) => setTimeout(r, ms))
 
 describe('Component tails', () => {
   test('_updateDom rebuilds a missing content node', async () => {
-    const el = document.createElement(COMPONENT_TAGS.COOKIE_BANNER)
+    const el = document.createElement(COMPONENT_TAGS.SITE_TOAST)
 
     document.body.appendChild(el)
     await flush()
@@ -28,7 +28,7 @@ describe('Component tails', () => {
   })
 
   test('re-mount reuses existing shadow nodes', async () => {
-    const el = document.createElement(COMPONENT_TAGS.COOKIE_BANNER)
+    const el = document.createElement(COMPONENT_TAGS.SITE_TOAST)
 
     document.body.appendChild(el)
     await flush()
@@ -48,7 +48,7 @@ describe('Component tails', () => {
     delete globalThis.CSSStyleSheet
 
     try {
-      const el = document.createElement(COMPONENT_TAGS.COOKIE_BANNER)
+      const el = document.createElement(COMPONENT_TAGS.SITE_TOAST)
 
       document.body.appendChild(el)
       await flush()
@@ -73,7 +73,7 @@ describe('Component tails', () => {
       }
 
     try {
-      const el = document.createElement(COMPONENT_TAGS.COOKIE_BANNER)
+      const el = document.createElement(COMPONENT_TAGS.SITE_TOAST)
 
       document.body.appendChild(el)
       await flush()
@@ -89,7 +89,7 @@ describe('Component tails', () => {
   })
 
   test('_applyRenderOutput covers missing content node and array output', async () => {
-    const el = document.createElement(COMPONENT_TAGS.COOKIE_BANNER)
+    const el = document.createElement(COMPONENT_TAGS.SITE_TOAST)
 
     document.body.appendChild(el)
     await flush()
@@ -128,7 +128,7 @@ describe('Component tails', () => {
   })
 
   test('addScopedListener disposers run on disconnect', async () => {
-    const el = document.createElement(COMPONENT_TAGS.COOKIE_BANNER)
+    const el = document.createElement(COMPONENT_TAGS.SITE_TOAST)
 
     document.body.appendChild(el)
     await flush()
@@ -151,7 +151,7 @@ describe('Component tails', () => {
 
     globalThis.CSSStyleSheet = undefined
 
-    const el = document.createElement(COMPONENT_TAGS.COOKIE_BANNER)
+    const el = document.createElement(COMPONENT_TAGS.SITE_TOAST)
 
     document.body.appendChild(el)
     await flush()

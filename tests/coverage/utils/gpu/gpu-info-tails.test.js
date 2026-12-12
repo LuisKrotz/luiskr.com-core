@@ -5,7 +5,6 @@
 import { jest } from '@jest/globals'
 import { getGPUInfo, glContextOptions } from '@core/utils/gpu/gpu-info.js'
 
-import '@website/components/feedback/CookieBanner.js'
 import '@website/components/home/ContactSection.js'
 import '@website/views/not-found/NotFound.js'
 import { HTML_TAGS } from '@core/tokens/elements/html.js'

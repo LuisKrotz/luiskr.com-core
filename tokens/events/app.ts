@@ -12,7 +12,6 @@ import { _K_CLOSE } from '../base.js'
  * token contract immutable at runtime.
  */
 export const APP_EVENTS = Object.freeze({
-  COOKIE_ACTION: 'cookieAction',
   SLIDE_CHANGE: 'slidechange',
   AUTOPLAY_STOP: 'autoplaystop',
   AUTOPLAY_START: 'autoplaystart',
