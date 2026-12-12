@@ -3,7 +3,7 @@
  * @description Split from utils-deep-coverage.test.js — covers the "fetchFirebaseDb" describe.
  */
 import { describe, test, expect, jest } from '@jest/globals'
-import { fetchFirebaseDb, warmBootstrap } from '@core/utils/data/db.js'
+import { fetchFirebaseDb, warmBootstrap, warmBootstrapProjects } from '@core/utils/data/db.js'
 import bootLoaders from 'virtual:i18n-boot-index'
 import { TYPE_STRINGS } from '@core/tokens/strings/types.js'
 import { CACHE_STORAGE_KEYS } from '@core/tokens/data/storage.js'
@@ -78,6 +78,7 @@ describe('fetchFirebaseDb', () => {
   test('warmBootstrap is a safe no-op for unknown locales', () => {
     expect(() => warmBootstrap('zz')).not.toThrow()
     expect(() => warmBootstrap(LOCALES.EN)).not.toThrow()
+    expect(() => warmBootstrapProjects(LOCALES.EN)).not.toThrow()
   })
 
   test('warmBootstrap caches the core chunk and swallows loader rejections', async () => {
