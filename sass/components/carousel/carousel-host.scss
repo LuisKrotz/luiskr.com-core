@@ -17,6 +17,13 @@ $_B_INTERNAL_EXTRA: 'internal-extra-item';
 :host {
   display: block;
   width: 100%;
+  // Project routes publish the section's aspect-derived strip estimate on
+  // the light-DOM wrapper before insertion. Custom properties inherit
+  // across the shadow boundary, so consuming it here keeps the host out
+  // of the zero-height first box while its first render publishes the
+  // exact media height; when no estimate exists the declaration is
+  // invalid-at-computed-value time and min-height stays at its initial.
+  min-height: var(--carousel-item-height);
   overflow: hidden;
   box-sizing: border-box;
   font-family: var(--font-primary);
