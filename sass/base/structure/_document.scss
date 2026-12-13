@@ -328,9 +328,10 @@ draw-text {
 
   html.js & {
     // Parked from the first frame — offscreen AND content-skipped, so
-    // the route pays zero layout/paint/media-fetch for the mirror while
-    // the intro veil covers the viewport anyway (the veil's own LQIP
-    // image is the early LCP candidate).
+    // the route pays zero layout/paint for the mirror while the intro
+    // veil covers the viewport anyway. Emitted picture markup separately
+    // routes JS browsers to a data-URI placeholder: content-visibility
+    // alone does not reliably suppress lazy media fetches.
     @extend %reader-offscreen;
     content-visibility: hidden;
   }

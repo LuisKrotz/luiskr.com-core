@@ -1,16 +1,19 @@
 /**
  * @file utils/media/manifest.ts
  * @description Runtime knowledge of which CDN objects exist, backed by the
- * build-time bucket manifest (`/meta/media-manifest.json`). Needed because
+ * build-time bucket manifest (`/meta/media-manifest.json`), plus the tiny
+ * covers-only critical probe (`/meta/cover-manifest.json`). Needed because
  * `<picture><source>` selection is type-based only — a 404 on a <source>
  * never falls back to <img>, so a webp/webm variant may be offered only
  * when the manifest confirms the object exists. Unknown ⇒ omit the source;
  * the <img>/<video> original always stands alone.
  */
 import { CDN_URLS } from '@core/tokens/media/urls.js'
+import { MEDIA_ATTRS } from '@core/tokens/attrs/media.js'
 import { ATTR_VALUES } from '@core/tokens/attrs/values.js'
 import { TYPE_STRINGS } from '@core/tokens/strings/types.js'
 import { MEDIA } from '@core/tokens/media/suffixes.js'
+import { DB_PATHS } from '@core/tokens/routes/paths.js'
 import { webpSibling, webmSibling, encodeMediaUrl } from '../media.js'
 
 /** Parsed bucket key set — null until (or unless) the manifest fetch lands. */
@@ -18,6 +21,15 @@ let keys: Set<string> | null = null
 
 /** In-flight fetch dedupe — multiple boot callers share one request. */
 let pending: Promise<void> | null = null
+
+/** Parsed covers-only key set — the tiny critical probe that can land long before the full inventory. */
+let coverKeys: Set<string> | null = null
+
+/** In-flight covers-only fetch dedupe. */
+let coverPending: Promise<void> | null = null
+
+/** Covers-only fetch-failure latch, paired with `failed` for the full inventory. */
+let coverFailed = false
 
 /**
  * Fetch-failure latch — true once the manifest request rejects and the
@@ -37,10 +49,15 @@ let failed = false
  */
 const listeners = new Set<() => void>()
 
+/** Covers-only arrival subscribers — the cardstack rebuilds as soon as its small probe lands. */
+const coverListeners = new Set<() => void>()
+
 /**
  * Fetches the bucket key manifest once; resolves immediately on repeat
  * calls. Fire-and-forget at boot — renders that happen before it lands
- * simply emit no <source>, which is the safe path.
+ * simply emit no <source>, which is the safe path. The multi-MB inventory
+ * is deliberately low-priority so idle revalidation cannot crowd the
+ * critical cover ladder.
  */
 export function initMediaManifest(): Promise<void> {
   if (keys || typeof fetch !== TYPE_STRINGS.FUNCTION) {
@@ -48,7 +65,9 @@ export function initMediaManifest(): Promise<void> {
   }
 
   if (!pending) {
-    pending = fetch(CDN_URLS.MEDIA_MANIFEST)
+    pending = fetch(CDN_URLS.MEDIA_MANIFEST, {
+      priority: MEDIA_ATTRS.FETCH_PRIORITY_LOW as RequestPriority,
+    })
       .then((res) => (res.ok ? res.json() : []))
       .then((list: unknown) => {
         keys = new Set(Array.isArray(list) ? (list as string[]) : [])
@@ -57,6 +76,16 @@ export function initMediaManifest(): Promise<void> {
         for (const cb of listeners) cb()
 
         listeners.clear()
+
+        // The full inventory subsumes every cover key, so it is also a
+        // covers-only arrival for subscribers that mounted before the
+        // tiny probe. Clearing after firing keeps a later probe success
+        // from rebuilding the same cover DOM twice; a failed probe leaves
+        // its listeners registered precisely so this fuller success can
+        // still upgrade the originals fallback.
+        for (const cb of coverListeners) cb()
+
+        coverListeners.clear()
       })
       .catch(() => {
         // Offline/fetch denial — stay unmanifested (null ⇒ no variant
@@ -71,6 +100,48 @@ export function initMediaManifest(): Promise<void> {
   }
 
   return pending
+}
+
+/**
+ * Fetches the covers-only key manifest once. This probe is deliberately
+ * tiny enough to sit on the cardstack critical path: the full bucket
+ * inventory is multi-MB and stays idle-deferred, but without derivative
+ * knowledge the first visible cover either waits for that inventory or
+ * falls back to a multi-MB original. Once the full inventory exists this
+ * becomes a no-op because it already contains every cover key.
+ */
+export function initCoverManifest(): Promise<void> {
+  if (coverKeys || keys || typeof fetch !== TYPE_STRINGS.FUNCTION) {
+    return Promise.resolve()
+  }
+
+  if (!coverPending) {
+    coverPending = fetch(CDN_URLS.COVER_MEDIA_MANIFEST)
+      .then((res) => {
+        if (!res.ok) throw new Error(`cover manifest ${res.status}`)
+
+        return res.json()
+      })
+      .then((list: unknown) => {
+        coverKeys = new Set(Array.isArray(list) ? (list as string[]) : [])
+        coverFailed = false
+
+        for (const cb of coverListeners) cb()
+
+        coverListeners.clear()
+      })
+      .catch(() => {
+        // Same retry contract as the full inventory: settle the current
+        // render into originals, but clear pending so a later boot/print
+        // caller can retry the transient failure.
+        coverPending = null
+        coverFailed = true
+
+        for (const cb of coverListeners) cb()
+      })
+  }
+
+  return coverPending
 }
 
 /**
@@ -90,6 +161,25 @@ export function mediaManifestReady(): boolean {
  */
 export function mediaManifestFailed(): boolean {
   return failed
+}
+
+/**
+ * Whether cover derivative knowledge is available — either through the
+ * tiny covers-only probe or through the full inventory, which subsumes it.
+ */
+export function coverManifestReady(): boolean {
+  return keys !== null || coverKeys !== null
+}
+
+/**
+ * Whether cover probing settled into failure. Paired with
+ * `coverManifestReady()` it lets media surfaces distinguish "still
+ * unknown" from "no manifest can arrive, so the original is the only
+ * renderable asset".
+ * @returns true once the covers-only or full-inventory request rejected.
+ */
+export function coverManifestFailed(): boolean {
+  return coverFailed || failed
 }
 
 /**
@@ -118,13 +208,35 @@ export function onMediaManifest(cb: () => void): () => void {
 }
 
 /**
+ * Fires `cb` when cover derivative knowledge lands. Full-inventory
+ * knowledge counts as already arrived because it contains every cover
+ * key; otherwise the covers-only probe is the signal. The returned
+ * disposer detaches the listener during component teardown.
+ * @param cb Re-render callback.
+ * @returns Unsubscribe disposer.
+ */
+export function onCoverManifest(cb: () => void): () => void {
+  if (keys || coverKeys) {
+    cb()
+
+    return () => {}
+  }
+
+  coverListeners.add(cb)
+
+  return () => {
+    coverListeners.delete(cb)
+  }
+}
+
+/**
  * Whether the manifest lists the CDN object behind `url`. Absolute URLs
  * get the CDN_BASE prefix stripped to their bucket key; non-CDN URLs
  * (gravatars, data URIs) always report false — they have no siblings.
  * @param url Full media URL or a raw bucket key.
  */
 export function mediaKeyExists(url: string): boolean {
-  if (!keys || !url) return false
+  if (!url) return false
 
   let key = url.startsWith(CDN_URLS.CDN_BASE) ? url.slice(CDN_URLS.CDN_BASE.length) : url
 
@@ -136,7 +248,11 @@ export function mediaKeyExists(url: string): boolean {
     key = decodeURI(key)
   }
 
-  return keys.has(key)
+  if (keys) return keys.has(key)
+
+  if (!coverKeys || !key.startsWith(DB_PATHS.COVERS)) return false
+
+  return coverKeys.has(key)
 }
 
 /**
@@ -268,17 +384,30 @@ export function coverVariants(coverJpg: string): CoverVariants {
     `${stem}${MEDIA.MOZ}${MEDIA.THUMB_SUFFIX}${MEDIA.MOBILE_SUFFIX}${MEDIA.EXT}`
   )
 
+  // Both bucket generations occur in the wild: newer passes append
+  // `-mobile` after the thumb quality tag, legacy passes prefix the whole
+  // quality ladder on the `<stem>-mobile` derivative. Prefer the modern
+  // spelling; fall back to the legacy object rather than losing the small
+  // LQIP tier entirely (the first cardstack cover uses the legacy form).
+  const legacyMobileJpg = encodeMediaUrl(
+    `${stem}${MEDIA.MOBILE_SUFFIX}${MEDIA.MOZ}${MEDIA.THUMB_SUFFIX}${MEDIA.EXT}`
+  )
+
   // The jpg is the <img> fallback — only its own manifest hit may promote
   // a variant into `src`; a webp sibling gates itself on the jpg below.
   const hasThumb = mediaKeyExists(thumbJpg)
 
-  const hasMobile = mediaKeyExists(mobileJpg)
+  const mobileThumbJpg = mediaKeyExists(mobileJpg)
+    ? mobileJpg
+    : mediaKeyExists(legacyMobileJpg)
+      ? legacyMobileJpg
+      : ATTR_VALUES.EMPTY
 
   return {
     src: hasThumb ? thumbJpg : coverJpg,
     webp: hasThumb ? webpIfExists(thumbJpg) : webpIfExists(coverJpg),
-    mobileJpg: hasMobile ? mobileJpg : ATTR_VALUES.EMPTY,
-    mobileWebp: hasMobile ? webpIfExists(mobileJpg) : ATTR_VALUES.EMPTY,
+    mobileJpg: mobileThumbJpg,
+    mobileWebp: mobileThumbJpg ? webpIfExists(mobileThumbJpg) : ATTR_VALUES.EMPTY,
     rungs: hasThumb ? coverRungs(coverJpg) : [],
     // mediaRungs, not coverRungs: the `{stem}-mobile.jpg` original is NOT
     // unconditionally trusted — several buckets carry only the suffixed

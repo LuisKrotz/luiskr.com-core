@@ -18,4 +18,12 @@ export const READER_STRINGS = Object.freeze({
    * it exists only to satisfy landmark-labelling rules).
    */
   STATIC_COPY_LABEL: 'Static page copy',
+  /**
+   * Window key carrying the first prerendered media figure's intrinsic
+   * dimensions across the reader-article → live-view handoff. The static
+   * document is generated from the same CMS dimensions as the live data,
+   * so the skeleton can reserve the exact hero aspect before Firebase
+   * resolves instead of shifting from the generic cover ratio.
+   */
+  WINDOW_HERO_DIMS: '__LK_READER_HERO_DIMS',
 })

@@ -76,10 +76,10 @@ describe('ort-engine', () => {
     delete window[ML.WINDOW_TIER]
   })
 
-  test('esnext and the es2025 floor tier still allow ML', async () => {
+  test('the default and es2025 floor tiers still allow ML', async () => {
     const { ort } = makeOrt()
 
-    window[ML.WINDOW_TIER] = ML.TIER_ESNEXT
+    window[ML.WINDOW_TIER] = `${ML.TIER_PREFIX}2026`
     expect(await ensureOrt(loaderOf(ort))).toBe(ort)
 
     resetMlEngine()

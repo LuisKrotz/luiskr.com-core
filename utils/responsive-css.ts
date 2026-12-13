@@ -3,11 +3,12 @@
  * @description Runtime half of the breakpoint stylesheet split (?tiers).
  *
  * A `styles.scss?tiers` import compiles to { base, tiers }: `base` is the
- * embedded non-media rules adopted synchronously at mount, and `tiers`
- * keys width classes to lazy loaders whose cumulative media blocks are
- * fetched and adopted only when the viewport can apply them. A phone
- * therefore never downloads desktop/wide rules; on an upward cross the
- * wider cumulative tier replaces the served one.
+ * embedded non-media rules plus the universal mobile-class blocks adopted
+ * synchronously at mount, and `tiers` keys wider width classes to lazy
+ * loaders whose cumulative media blocks are fetched and adopted only when
+ * the viewport can apply them. A phone therefore never downloads
+ * tablet/desktop/wide rules; on an upward cross the wider cumulative tier
+ * replaces the served one.
  */
 
 import {

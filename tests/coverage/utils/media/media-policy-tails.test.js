@@ -10,6 +10,7 @@
 import {
   mediaBudget,
   videoAutoplayAllowed,
+  carouselThumbNeedsEager,
   ladderCeiling,
   prefersScaledVideo,
 } from '@core/utils/media/policy.js'
@@ -69,6 +70,23 @@ describe('media-policy tails', () => {
 
     stubNav({ effectiveType: NET_STRINGS.EFFECTIVE_3G })
     expect(videoAutoplayAllowed()).toBe(true)
+  })
+
+  test('carousel thumbs stay eager only on iOS WebKit form factors', () => {
+    globalThis.navigator = undefined
+    expect(carouselThumbNeedsEager()).toBe(false)
+
+    globalThis.navigator = { userAgent: 'iPhone', maxTouchPoints: 0 }
+    expect(carouselThumbNeedsEager()).toBe(true)
+
+    globalThis.navigator = { userAgent: 'Macintosh', maxTouchPoints: 5 }
+    expect(carouselThumbNeedsEager()).toBe(true)
+
+    globalThis.navigator = { userAgent: 'Macintosh', maxTouchPoints: 0 }
+    expect(carouselThumbNeedsEager()).toBe(false)
+
+    globalThis.navigator = { userAgent: 'Chrome Android', maxTouchPoints: 5 }
+    expect(carouselThumbNeedsEager()).toBe(false)
   })
 
   test('degenerate ladders return the last index; low clamps to rung 0', () => {

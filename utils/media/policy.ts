@@ -11,6 +11,7 @@ import { NET_STRINGS } from '@core/tokens/strings/net.js'
 import { TYPE_STRINGS } from '@core/tokens/strings/types.js'
 import { IMAGE_DIMENSIONS } from '@core/tokens/media/dimensions.js'
 import { MEDIA_BUDGET } from '@core/tokens/media/budget.js'
+import { UA_PATTERNS } from '@core/tokens/motion/gpu.js'
 
 /**
  * Media spend tier for the current connection:
@@ -64,6 +65,24 @@ export function mediaBudget(): MediaBudget {
  */
 export function videoAutoplayAllowed(): boolean {
   return mediaBudget() !== MEDIA_BUDGET.LOW
+}
+
+/**
+ * Whether carousel thumbs need the legacy eager-load workaround. WebKit
+ * on iOS/iPadOS can leave lazy images inside transformed horizontal
+ * strips permanently unscheduled; Chromium/Firefox honor native lazy
+ * loading there, so they keep the network and decode work bounded to
+ * the strip's visible neighbourhood. iPadOS desktop mode uses a
+ * Macintosh UA, detected by the multi-touch signal already tokenized
+ * beside the browser patterns.
+ * @returns True only for WebKit-family iOS form factors.
+ */
+export function carouselThumbNeedsEager(): boolean {
+  if (typeof navigator === TYPE_STRINGS.UNDEFINED) return false
+
+  if (UA_PATTERNS.IOS_UA.test(navigator.userAgent)) return true
+
+  return UA_PATTERNS.MACINTOSH_UA.test(navigator.userAgent) && navigator.maxTouchPoints > 0
 }
 
 /**

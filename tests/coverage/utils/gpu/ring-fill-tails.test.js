@@ -310,18 +310,28 @@ describe('ring-fill mount', () => {
 
     mountResult = { canvas: null, widget, destroy: jest.fn() }
 
-    const s = mount()
+    // As in ring-sheen, exclude the ResizeObserver's initial delivery — the
+    // assertion covers the stopped clock, not a legitimate dirty re-poke.
+    const ro = globalThis.ResizeObserver
 
-    await flush()
+    delete globalThis.ResizeObserver
 
-    s.setProgress(0, 1)
+    try {
+      const s = mount()
 
-    await flush(80)
+      await flush()
 
-    const count = widget.frames.length
+      s.setProgress(0, 1)
 
-    await flush(60)
-    expect(widget.frames.length).toBe(count)
+      await flush(80)
+
+      const count = widget.frames.length
+
+      await flush(60)
+      expect(widget.frames.length).toBe(count)
+    } finally {
+      globalThis.ResizeObserver = ro
+    }
   })
 
   test('a non-intersecting IO entry skips mount; a second intersect while pending dedupes', async () => {

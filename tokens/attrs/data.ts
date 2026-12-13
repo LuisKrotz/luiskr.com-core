@@ -18,6 +18,10 @@ import { _DATA } from '../base.js'
 export const DATA_ATTRS = Object.freeze({
   /** `data-index` — generic positional index (lists, slides). */
   DATA_INDEX: `${_DATA}index`,
+  /** `data-src` — deferred media URL copied into `src` when its surface enters the visible ring. */
+  DATA_SRC: `${_DATA}src`,
+  /** `data-srcset` — deferred responsive candidate copied into `srcset` when its surface enters the visible ring. */
+  DATA_SRCSET: `${_DATA}srcset`,
   /** `data-lang` — locale marker stamped by language UI rows. */
   DATA_LANG: `${_DATA}lang`,
   /** `data-flag` — marks flag-canvas nodes inside language rows. */

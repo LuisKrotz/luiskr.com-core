@@ -58,11 +58,11 @@ $_B_EXPAND_MODAL: 'expand-modal';
       will-change: auto;
     }
 
-    // Phones: no decode fade — the layer is always at full strength
-    // and simply paints the moment its src lands (the blurred thumb
-    // under it still covers the unloaded state).
+    // Phones: no decode fade — the loaded modifier still gates opacity
+    // so an empty/unloaded layer cannot paint alt text or a broken-image
+    // chrome over the blurred thumb; transition removal alone keeps the
+    // reveal instantaneous once the first real frame decodes.
     @media (max-width: 767px) {
-      opacity: 1;
       transition: none;
     }
 
