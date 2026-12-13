@@ -34,6 +34,8 @@ const _DURATION_MS = 1600
 const _HOLD_MS = 220
 /** Veil fade-to-remove delay — matches the SCSS exit transition. */
 const _FADE_MS = 450
+/** Compressed late-boot fade — perceptible, but small next to time already spent booting. */
+const _LATE_FADE_MS = 120
 
 /** Resolves the loader copy for the active locale, English as backstop. */
 function loaderCopy(): LoaderCopy {
@@ -265,7 +267,7 @@ export class IntroLoader {
         sessionStorage.setItem(CACHE_STORAGE_KEYS.INTRO_SHOWN, CHAR_STRINGS.ONE)
 
         if (bootWasLate) {
-          this.finish(true)
+          this.finish(_LATE_FADE_MS)
         } else {
           setTimeout(() => {
             this.finish()
@@ -277,19 +279,12 @@ export class IntroLoader {
     this.animId = framePool.request(update)
   }
 
-  /** Completes the loader: fades the overlay, retires it, calls onComplete. */
-  finish(immediate = false): void {
+  /**
+   * Completes the loader: fades the overlay, retires it, calls onComplete.
+   * @param fadeMs fade-out window before the veil is parked offscreen.
+   */
+  finish(fadeMs = _FADE_MS): void {
     if (!this.container) return
-
-    if (immediate) {
-      retireVeil(this.container)
-
-      this.container = null
-
-      this.onComplete?.()
-
-      return
-    }
 
     this.container.classList.add(LOADER_CLASSES.INTRO_LOADER_HIDDEN)
 
@@ -299,7 +294,7 @@ export class IntroLoader {
       this.container = null
 
       this.onComplete?.()
-    }, _FADE_MS)
+    }, fadeMs)
   }
 
   /** Releases the rAF handle and retires the overlay (kept connected so a

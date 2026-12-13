@@ -75,9 +75,9 @@ describe('intro-loader tails', () => {
     const done = jest.fn()
     const loader = new IntroLoader(document.body, done)
 
-    // Poll well under the former 670ms hold+fade tail: only the immediate
+    // Poll well under the former 670ms hold+fade tail: only the compressed
     // late-boot retirement can complete inside this window.
-    for (let i = 0; i < 10 && !done.mock.calls.length; i++) await flush(10)
+    for (let i = 0; i < 20 && !done.mock.calls.length; i++) await flush(15)
 
     expect(done).toHaveBeenCalled()
     expect(loader.container).toBeNull()
