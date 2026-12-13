@@ -75,8 +75,9 @@ describe('intro-loader tails', () => {
     const done = jest.fn()
     const loader = new IntroLoader(document.body, done)
 
-    // Poll well under the former 670ms hold+fade tail: only the compressed
-    // late-boot retirement can complete inside this window.
+    // Poll inside the normal hold+fade tail: skipping the hold after a
+    // budget-consuming boot completes in this window, while the normal
+    // path cannot.
     for (let i = 0; i < 20 && !done.mock.calls.length; i++) await flush(15)
 
     expect(done).toHaveBeenCalled()

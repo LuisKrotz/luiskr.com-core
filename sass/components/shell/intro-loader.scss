@@ -48,8 +48,8 @@ $_B_LOADER: 'intro-loader';
   z-index: 100000;
   overflow: hidden;
   transition:
-    opacity 0.45s $ease-out,
-    transform 0.45s $ease-out;
+    opacity 0.25s $ease-out,
+    transform 0.25s $ease-out;
   opacity: 1;
   transform: scale(1);
   pointer-events: auto;

@@ -28,14 +28,12 @@ import { applyAnimationDesc } from '@core/utils/a11y/animation-desc.js'
 import { ANIMATION_IDS } from '@core/tokens/data/animation-ids.js'
 import store from '@core/store.js'
 
-/** Total boot animation budget (ms) — long enough for stages to read. */
-const _DURATION_MS = 1600
+/** Total boot animation budget (ms) — brief brand feedback, not a timed splash. */
+const _DURATION_MS = 800
 /** Post-100% hold before the veil lifts (ms). */
-const _HOLD_MS = 220
+const _HOLD_MS = 120
 /** Veil fade-to-remove delay — matches the SCSS exit transition. */
-const _FADE_MS = 450
-/** Compressed late-boot fade — perceptible, but small next to time already spent booting. */
-const _LATE_FADE_MS = 120
+const _FADE_MS = 250
 
 /** Resolves the loader copy for the active locale, English as backstop. */
 function loaderCopy(): LoaderCopy {
@@ -91,8 +89,8 @@ export class IntroLoader {
 
     // The head script stamps window.lk_intro_t0 at HTML parse time so the
     // fixed-duration budget covers the whole boot — on slow engines the
-    // 1600ms is already spent by mount and the veil lifts ~immediately
-    // instead of holding a static page hostage for another ~2.3s.
+    // budget is already spent by mount and the veil lifts without another
+    // timed splash on top of the time the visitor already waited.
     const stamped = Number(
       (window as unknown as Record<string, unknown>)[CACHE_STORAGE_KEYS.INTRO_T0]
     )
@@ -267,7 +265,7 @@ export class IntroLoader {
         sessionStorage.setItem(CACHE_STORAGE_KEYS.INTRO_SHOWN, CHAR_STRINGS.ONE)
 
         if (bootWasLate) {
-          this.finish(_LATE_FADE_MS)
+          this.finish()
         } else {
           setTimeout(() => {
             this.finish()
