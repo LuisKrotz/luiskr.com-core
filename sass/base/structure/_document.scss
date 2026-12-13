@@ -310,7 +310,9 @@ draw-text {
 // it until the view lands, so painting it first would spend layout/paint
 // CPU on pixels nobody ever sees. Not aria-hidden — that would filter
 // it out of Readability too.
-.reader-content {
+$_B_READER_CONTENT: 'reader-content';
+
+.#{$_B_READER_CONTENT} {
   max-width: 75ch;
   margin: 0 auto;
   padding: var(--space-lg);
@@ -352,6 +354,23 @@ draw-text {
     width: auto;
     height: auto;
     content-visibility: auto;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  html.js &--painted.#{$_B_READER_CONTENT}--offscreen {
+    // Retiring the painted mirror must not move it: the fixed box may
+    // already have painted as LCP under the veil, so jumping it to the
+    // right-edge parking slot is measured as a large layout shift even
+    // though the veil hides the pixels. Keep the exact geometry and hide
+    // the box instead — visibility changes are not layout shifts, while
+    // content-visibility still drops the retired mirror's layout work.
+    position: fixed;
+    inset: 0;
+    width: auto;
+    height: auto;
+    content-visibility: hidden;
+    visibility: hidden;
     overflow: hidden;
     pointer-events: none;
   }
