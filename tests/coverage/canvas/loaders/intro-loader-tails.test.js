@@ -67,6 +67,26 @@ describe('intro-loader tails', () => {
     loader.container?.remove()
   })
 
+  test('late boot lifts the veil without adding the hold and fade tail', async () => {
+    sessionStorage.removeItem(CACHE_STORAGE_KEYS.INTRO_SHOWN)
+    store.commit(PREF_MUTATIONS.SET_REDUCED_MOTION, false)
+    window[CACHE_STORAGE_KEYS.INTRO_T0] = performance.now() - 2000
+
+    const done = jest.fn()
+    const loader = new IntroLoader(document.body, done)
+
+    // Poll well under the former 670ms hold+fade tail: only the immediate
+    // late-boot retirement can complete inside this window.
+    for (let i = 0; i < 10 && !done.mock.calls.length; i++) await flush(10)
+
+    expect(done).toHaveBeenCalled()
+    expect(loader.container).toBeNull()
+
+    delete window[CACHE_STORAGE_KEYS.INTRO_T0]
+    sessionStorage.removeItem(CACHE_STORAGE_KEYS.INTRO_SHOWN)
+    loader.container?.remove()
+  })
+
   test('finish() completes even when the container is already detached', async () => {
     sessionStorage.removeItem('lk_intro_shown')
     store.commit(PREF_MUTATIONS.SET_REDUCED_MOTION, false)

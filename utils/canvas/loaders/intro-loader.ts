@@ -232,6 +232,11 @@ export class IntroLoader {
   /** Steps percent + the localized stage line across the boot budget. */
   runAnimation(): void {
     const stages = this.copy.stages || []
+    // The stamped budget covers the whole boot, not just the adopted
+    // animation: when module loading already consumed it, the first
+    // completed frame must lift the veil immediately instead of adding a
+    // hold+fade tail to time the visitor already spent looking at the veil.
+    const bootWasLate = performance.now() - this.startTime >= _DURATION_MS
 
     const update = (now: number) => {
       const elapsed = now - this.startTime
@@ -259,9 +264,13 @@ export class IntroLoader {
       } else {
         sessionStorage.setItem(CACHE_STORAGE_KEYS.INTRO_SHOWN, CHAR_STRINGS.ONE)
 
-        setTimeout(() => {
-          this.finish()
-        }, _HOLD_MS)
+        if (bootWasLate) {
+          this.finish(true)
+        } else {
+          setTimeout(() => {
+            this.finish()
+          }, _HOLD_MS)
+        }
       }
     }
 
@@ -269,8 +278,18 @@ export class IntroLoader {
   }
 
   /** Completes the loader: fades the overlay, retires it, calls onComplete. */
-  finish(): void {
+  finish(immediate = false): void {
     if (!this.container) return
+
+    if (immediate) {
+      retireVeil(this.container)
+
+      this.container = null
+
+      this.onComplete?.()
+
+      return
+    }
 
     this.container.classList.add(LOADER_CLASSES.INTRO_LOADER_HIDDEN)
 
