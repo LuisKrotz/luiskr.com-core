@@ -233,10 +233,18 @@ export class IntroLoader {
   runAnimation(): void {
     const stages = this.copy.stages || []
     // The stamped budget covers the whole boot, not just the adopted
-    // animation: when module loading already consumed it, the first
-    // completed frame must lift the veil immediately instead of adding a
-    // hold+fade tail to time the visitor already spent looking at the veil.
+    // animation: when module loading already consumed it, lift the veil
+    // synchronously instead of queueing behind a first frame that the rest
+    // of shell hydration may still be starving.
     const bootWasLate = performance.now() - this.startTime >= _DURATION_MS
+
+    if (bootWasLate) {
+      sessionStorage.setItem(CACHE_STORAGE_KEYS.INTRO_SHOWN, CHAR_STRINGS.ONE)
+
+      this.finish()
+
+      return
+    }
 
     const update = (now: number) => {
       const elapsed = now - this.startTime
@@ -264,13 +272,9 @@ export class IntroLoader {
       } else {
         sessionStorage.setItem(CACHE_STORAGE_KEYS.INTRO_SHOWN, CHAR_STRINGS.ONE)
 
-        if (bootWasLate) {
+        setTimeout(() => {
           this.finish()
-        } else {
-          setTimeout(() => {
-            this.finish()
-          }, _HOLD_MS)
-        }
+        }, _HOLD_MS)
       }
     }
 
