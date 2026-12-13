@@ -47,6 +47,8 @@ $_B_LOADER: 'intro-loader';
   background: var(--bg-darkest);
   z-index: 100000;
   overflow: hidden;
+  // 0.25s must stay in sync with _FADE_MS in intro-loader.ts — the veil is
+  // parked only after the opacity transition has fully dissolved.
   transition:
     opacity 0.25s $ease-out,
     transform 0.25s $ease-out;
