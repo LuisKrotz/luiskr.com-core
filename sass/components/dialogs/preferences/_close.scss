@@ -54,7 +54,8 @@ $_B_PREF_CLOSE: 'pref-close';
   }
 
   .#{$_B_PREF_CLOSE}-canvas.is-fallback {
-    display: none;
+    opacity: 0;
+    pointer-events: none;
   }
 
   // CSS-drawn X via pseudo-elements: canvas absent or WebGL unavailable

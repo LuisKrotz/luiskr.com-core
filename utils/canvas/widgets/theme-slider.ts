@@ -80,6 +80,8 @@ export class ThemeSliderWebGL {
   _wasmPending = false
   /** Last wasm-painted t — frame(dt) consumes deltas, not absolutes. */
   _wasmT = 0
+  /** Last painted timestamp — throttles settled ambient draws to AMBIENT_CANVAS_MS. */
+  _lastPaint = 0
   onPointerDown: ((_e: PointerEvent) => void) | undefined
   onPointerMove: ((_e: PointerEvent) => void) | undefined
   onPointerUp: ((_e: PointerEvent) => void) | undefined

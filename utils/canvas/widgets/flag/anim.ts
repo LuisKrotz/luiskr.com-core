@@ -32,8 +32,10 @@ export const splitPoint = (flag: FlagWebGL): number => flag.aspect1 / (flag.aspe
 export function resizeToNaturalAspect(flag: FlagWebGL): void {
   flag.width = Math.round(flag.height * flag._displayAspect())
 
-  const dpr =
-    Math.max((typeof window !== TYPE_STRINGS.UNDEFINED ? window.devicePixelRatio : 1) || 1, 2) * 2
+  const dpr = Math.min(
+    Math.max((typeof window !== TYPE_STRINGS.UNDEFINED ? window.devicePixelRatio : 1) || 1, 1),
+    2
+  )
 
   flag.canvas.width = Math.round(flag.width * dpr)
 

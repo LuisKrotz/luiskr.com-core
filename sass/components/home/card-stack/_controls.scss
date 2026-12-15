@@ -332,41 +332,44 @@
     }
   }
 
-  // The countdown ring — the carousel buttons' progress-arc contract:
-  // a conic-gradient fill clipped to a band hugging the button's rim.
-  // --card-stack-timer-p is the same host-written var the active card's
-  // border fill reads — one JS write, two surfaces, zero drift. Gated
-  // behind --auto; a paused/held clock just stops being rewritten.
-  &--auto &-autoplay::before {
-    content: '';
+  // The countdown ring — an SVG circle riding the button's rim, stroked
+  // from 12 o'clock via stroke-dashoffset and synced to the banked clock
+  // with --card-stack-timer-delay. --auto-lap swaps between identical
+  // keyframe names so each lap rollover restarts cleanly without layout.
+  &-autoplay-ring {
     position: absolute;
-    // Same border-path contract as the card's -timer band: the arc is
-    // the button's own hairline border lighting up, not a second ring
-    // floating outside it.
     inset: calc(var(--space-hairline) * -1);
-    border-radius: var(--radius-round);
-    padding: var(--space-hairline);
-    // Same feathered ends as the card band: the tail ramps in over the
-    // first 6% (without it `max(p-4%,0%)` clamps to a hard block while
-    // p<4%) and the crest dissolves over the last 2%.
-    background: conic-gradient(
-      from 0deg,
-      transparent 0%,
-      var(--color-accent-contrast) 6%,
-      var(--color-accent-contrast) max(calc(var(--card-stack-timer-p) - 4%), 0%),
-      color-mix(in srgb, var(--color-accent-contrast) 45%, var(--color-white-raw))
-        var(--card-stack-timer-p),
-      transparent calc(var(--card-stack-timer-p) + 2%)
-    );
-    -webkit-mask:
-      linear-gradient(var(--color-white-raw) 0 0) content-box,
-      linear-gradient(var(--color-white-raw) 0 0);
-    -webkit-mask-composite: xor;
-    mask:
-      linear-gradient(var(--color-white-raw) 0 0) content-box,
-      linear-gradient(var(--color-white-raw) 0 0);
-    mask-composite: exclude;
+    width: calc(100% + var(--space-hairline) * 2);
+    height: calc(100% + var(--space-hairline) * 2);
+    transform: rotate(-90deg);
     pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.28s ease;
+
+    &-arc {
+      fill: none;
+      stroke: var(--color-accent-contrast);
+      stroke-width: var(--space-hairline);
+      stroke-linecap: round;
+      stroke-dasharray: 100;
+      stroke-dashoffset: 100;
+    }
+  }
+
+  &--auto &-autoplay-ring {
+    opacity: 1;
+
+    &-arc {
+      animation: #{$_B_CARD_STACK}-timer-fill-a 10s linear var(--card-stack-timer-delay) forwards;
+    }
+  }
+
+  &--auto#{&}--auto-lap &-autoplay-ring-arc {
+    animation-name: #{$_B_CARD_STACK}-timer-fill-b;
+  }
+
+  &--auto-paused &-autoplay-ring-arc {
+    animation-play-state: paused;
   }
 
   // Dot cluster — the fan tiers' page indicator. The stacked layouts
@@ -472,6 +475,28 @@
   }
 }
 
+// Paired autoplay rim keyframes — alternating name via --auto-lap resets
+// the stroke animation on every lap boundary with zero forced reflow.
+@keyframes #{$_B_CARD_STACK}-timer-fill-a {
+  0% {
+    stroke-dashoffset: 100;
+  }
+
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes #{$_B_CARD_STACK}-timer-fill-b {
+  0% {
+    stroke-dashoffset: 100;
+  }
+
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
 @keyframes #{$_B_CARD_STACK}-deal-prev {
   0% {
     transform: translate(0, 0) rotate(0deg);
@@ -491,5 +516,27 @@
   100% {
     transform: translate(0, 0) rotate(0deg);
     opacity: 1;
+  }
+}
+
+// Paired autoplay rim keyframes — alternating name via --auto-lap resets
+// the stroke animation on every lap boundary with zero forced reflow.
+@keyframes #{$_B_CARD_STACK}-timer-fill-a {
+  0% {
+    stroke-dashoffset: 100;
+  }
+
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes #{$_B_CARD_STACK}-timer-fill-b {
+  0% {
+    stroke-dashoffset: 100;
+  }
+
+  100% {
+    stroke-dashoffset: 0;
   }
 }

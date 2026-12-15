@@ -10,6 +10,7 @@ import { paintThemeSlider2D } from './paint-2d.js'
 import { framePool } from '../../../motion/frame.js'
 import { springStep } from '../../../motion/spring.js'
 import { SLIDER_SPRING } from '@core/tokens/motion/slider.js'
+import { FRAME_BUDGET } from '@core/tokens/motion/frame-budget.js'
 import store from '@core/store.js'
 import type { ThemeSliderWebGL } from '../theme-slider.js'
 
@@ -27,11 +28,9 @@ export function renderStatic(host: ThemeSliderWebGL): void {
 
   host.knobX = host._pToKnobX(host.currentP)
 
-  const now = performance.now()
-
   // `gl || _wasm` — the wasm backend claims useWebGL without a GL context.
   if (host.useWebGL && (host.gl || host._wasm)) {
-    renderWebGL(host, now)
+    renderWebGL(host, performance.now())
   } else if (host.ctx) {
     renderCanvas2D(host)
   }
@@ -78,6 +77,18 @@ export function animate(host: ThemeSliderWebGL): void {
   host.knobX = host._pToKnobX(host.currentP)
 
   if (host.useWebGL && (host.gl || host._wasm)) {
+    const settled =
+      !host.isDragging &&
+      host.currentP === host.targetP &&
+      host.velP === 0 &&
+      (now - host.startTime) * 0.001 - host.rippleTime >= 0.6
+
+    if (settled && host._lastPaint && now - host._lastPaint < FRAME_BUDGET.AMBIENT_CANVAS_MS) {
+      return
+    }
+
+    host._lastPaint = now
+
     renderWebGL(host, now)
   } else if (host.ctx) {
     renderCanvas2D(host)

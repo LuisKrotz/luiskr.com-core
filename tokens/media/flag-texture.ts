@@ -9,6 +9,6 @@
  * (zero-hardcoding rule).
  */
 export const FLAG_TEXTURE = Object.freeze({
-  WIDTH: 512,
-  HEIGHT: 256,
+  WIDTH: 256,
+  HEIGHT: 128,
 })

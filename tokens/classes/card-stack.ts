@@ -121,6 +121,10 @@ export const CARD_STACK_CLASSES = Object.freeze({
   /** Autoplay play/pause transport in the foot nav — the border-light
    *  countdown's only manual control. */
   CARD_STACK_AUTOPLAY: `${_B_CARD_STACK}-autoplay`,
+  /** Circular SVG wrapper riding the autoplay button's rim. */
+  CARD_STACK_AUTOPLAY_RING: `${_B_CARD_STACK}-autoplay-ring`,
+  /** Circular SVG progress arc stroked along the autoplay button's rim. */
+  CARD_STACK_AUTOPLAY_RING_ARC: `${_B_CARD_STACK}-autoplay-ring-arc`,
   /** Button modifier while the countdown runs — swaps the play glyph
    *  for pause bars (the button shows the ACTION it performs). */
   CARD_STACK_AUTOPLAY_ARMED: `${_B_CARD_STACK}-autoplay--armed`,
@@ -128,16 +132,24 @@ export const CARD_STACK_CLASSES = Object.freeze({
   CARD_STACK_AUTOPLAY_PLAY: `${_B_CARD_STACK}-autoplay-play`,
   /** The pause-bars glyph inside the autoplay button. */
   CARD_STACK_AUTOPLAY_PAUSE: `${_B_CARD_STACK}-autoplay-pause`,
-  /** The border-light band inside each card — a conic-gradient fill
-   *  masked to the rounded edge that draws itself while the autoplay
-   *  countdown runs (the 10s progress a user can see without a
-   *  numeric counter). */
+  /** The SVG border-light overlay inside each card — stroke-dashoffset
+   *  draws itself on the compositor while the autoplay countdown runs. */
   CARD_STACK_TIMER: `${_B_CARD_STACK}-timer`,
+  /** Primary accent border arc inside the card timer SVG. */
+  CARD_STACK_TIMER_ARC: `${_B_CARD_STACK}-timer-arc`,
+  /** Soft wider halo stroke under the card timer arc (desktop-only). */
+  CARD_STACK_TIMER_GLOW: `${_B_CARD_STACK}-timer-glow`,
+  /** Leading white-hot crest dash riding the head of the card timer arc. */
+  CARD_STACK_TIMER_CREST: `${_B_CARD_STACK}-timer-crest`,
   /** Section modifier while the countdown is armed — reveals the
    *  active card's border light. */
   CARD_STACK_AUTO: `${_B_CARD_STACK}--auto`,
+  /** Alternating lap parity modifier — swaps the autoplay ring animation
+   *  name each lap so the CSS stroke loop restarts cleanly with zero
+   *  forced layout. */
+  CARD_STACK_AUTO_LAP: `${_B_CARD_STACK}--auto-lap`,
   /** Section modifier while the countdown is frozen — a user pause or
-   *  the off-screen hold; the light hangs mid-orbit. */
+   *  the off-screen/overlay/tab hold; the light hangs mid-orbit. */
   CARD_STACK_AUTO_PAUSED: `${_B_CARD_STACK}--auto-paused`,
   /** Deck-stack icon button between prev/next — the stacked layouts'
    *  compact "view all" affordance (replaces the dot cluster there;

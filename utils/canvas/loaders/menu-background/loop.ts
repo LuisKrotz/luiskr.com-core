@@ -9,6 +9,8 @@ import { MEDIA_QUERIES } from '@core/tokens/primitives.js'
 import { STATE_CLASSES } from '@core/tokens/classes/state.js'
 import { TYPE_STRINGS } from '@core/tokens/strings/types.js'
 import { QUAD_STRIP } from '@core/tokens/motion/gpu.js'
+import { FRAME_BUDGET } from '@core/tokens/motion/frame-budget.js'
+import store from '@core/store.js'
 import { framePool } from '../../../motion/frame.js'
 import type { MenuBackgroundWebGL } from '../menu-background-webgl.js'
 
@@ -154,14 +156,14 @@ export function handleResize(host: MenuBackgroundWebGL): void {
   // constrained GPUs. A zero-size parent (menu opened before layout)
   // falls back to the viewport so the field never draws into a
   // degenerate 0×0 buffer.
-  const dpr = Math.min(window.devicePixelRatio || 1, 2) * 2
+  const dpr = Math.min(window.devicePixelRatio || 1, 2)
 
   const w = rect.width > 0 ? rect.width : window.innerWidth
   const h = rect.height > 0 ? rect.height : window.innerHeight
 
-  host.width = Math.min(Math.round(w * dpr), 2560)
+  host.width = Math.min(Math.round(w * dpr), 1920)
 
-  host.height = Math.min(Math.round(h * dpr), 2560)
+  host.height = Math.min(Math.round(h * dpr), 1920)
 
   host.canvas.width = host.width
 
@@ -185,6 +187,26 @@ export function loop(host: MenuBackgroundWebGL): void {
   if (!host.isActive || !(host.gl || host._wasm) || !host.useWebGL) return
 
   host.animId = framePool.request(host._frameTick)
+
+  if (
+    store.getters.getPreferencesOpen() ||
+    store.getters.getLangDialogOpen() ||
+    store.getters.getSearchModalOpen()
+  ) {
+    return
+  }
+
+  const now = performance.now()
+
+  if (
+    host._revealDur <= 0 &&
+    host._lastPaint &&
+    now - host._lastPaint < FRAME_BUDGET.AMBIENT_CANVAS_MS
+  ) {
+    return
+  }
+
+  host._lastPaint = now
 
   host._renderFrame()
 }

@@ -555,4 +555,72 @@ describe('flag wasm path', () => {
     resizeToNaturalAspect(flag) // 0 || 1 → 1
     Object.defineProperty(realWindow, 'devicePixelRatio', { value: prev, configurable: true })
   })
+
+  test('animateFlag caps idle flags at AMBIENT_CANVAS_MS, staggers firstPaint, and skips fallback stamp', async () => {
+    const { animateFlag } = await import('@core/utils/canvas/widgets/flag/loop.js')
+    const { STATE_CLASSES } = await import('@core/tokens/classes/state.js')
+
+    const canvas = document.createElement(HTML_TAGS.CANVAS)
+
+    canvas.classList.add(STATE_CLASSES.IS_FALLBACK)
+
+    const baseHost = {
+      _paused: false,
+      animId: null,
+      _frameTick: () => {},
+      isHovered: false,
+      hoverLevel: 0,
+      useWebGL: true,
+      isLoaded: true,
+      _lastPaint: 0,
+      _staggerSlot: 3,
+      canvas,
+      _renderStatic: jest.fn(),
+      _renderWebGL: jest.fn(() => {
+        canvas.classList.remove(STATE_CLASSES.IS_FALLBACK)
+      }),
+    }
+
+    // 1. First paint clears fallback -> _lastPaint receives staggered offset.
+    const nowSpy = jest.spyOn(performance, 'now').mockReturnValue(1000)
+
+    animateFlag(baseHost)
+    expect(baseHost._renderWebGL).toHaveBeenCalledTimes(1)
+    expect(baseHost._lastPaint).toBeLessThan(1000)
+
+    // 2. Subsequent idle tick within AMBIENT_CANVAS_MS returns early at throttle guard.
+    baseHost._lastPaint = 995
+    animateFlag(baseHost)
+    expect(baseHost._renderWebGL).toHaveBeenCalledTimes(1)
+
+    // 3. Subsequent paint past AMBIENT_CANVAS_MS paints with raw `now` (not staggered).
+    nowSpy.mockReturnValue(1100)
+    animateFlag(baseHost)
+    expect(baseHost._renderWebGL).toHaveBeenCalledTimes(2)
+    expect(baseHost._lastPaint).toBe(1100)
+
+    // 4. Hovered interactive flag bypasses AMBIENT_CANVAS_MS even 1ms later.
+    nowSpy.mockReturnValue(1101)
+    baseHost.isHovered = true
+    animateFlag(baseHost)
+    expect(baseHost._renderWebGL).toHaveBeenCalledTimes(3)
+
+    // 5. Fallback retained (budget-deferred upload) leaves _lastPaint untouched for next frame.
+    const fallbackCanvas = document.createElement(HTML_TAGS.CANVAS)
+
+    fallbackCanvas.classList.add(STATE_CLASSES.IS_FALLBACK)
+    const deferredHost = {
+      ...baseHost,
+      isHovered: false,
+      hoverLevel: 0,
+      _lastPaint: 0,
+      canvas: fallbackCanvas,
+      _renderWebGL: jest.fn(),
+    }
+
+    animateFlag(deferredHost)
+    expect(deferredHost._lastPaint).toBe(0)
+
+    nowSpy.mockRestore()
+  })
 })

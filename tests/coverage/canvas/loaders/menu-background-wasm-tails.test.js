@@ -14,6 +14,8 @@ import { STATE_CLASSES } from '@core/tokens/classes/state.js'
 import { NAV_MENU_CLASSES } from '@core/tokens/classes/nav.js'
 import { attachMockGL, attachNoGL } from '@tests/fixtures/mock-webgl.js'
 import { GL_EVENTS } from '@core/tokens/events/dom.js'
+import { MODAL_MUTATIONS } from '@core/tokens/events/mutations.js'
+import store from '@core/store.js'
 
 /** Mutable mount result the mock returns — tests swap per case. */
 let mountResult = null
@@ -526,6 +528,28 @@ describe('menu-background wasm path', () => {
     bg._renderFrame()
     bg._renderFrame(0)
 
+    // Settled idle drift throttles at AMBIENT_CANVAS_MS when _lastPaint is recent.
+    bg._revealDur = 0
+    bg._lastPaint = performance.now()
+    const renderSpy = jest.spyOn(bg, '_renderFrame')
+
+    bg._loop()
+    expect(renderSpy).not.toHaveBeenCalled()
+
+    // Overlays (preferences/lang/search) skip contour rendering while still keeping rAF armed.
+    for (const mut of [
+      MODAL_MUTATIONS.TOGGLE_PREFERENCES_MODAL,
+      MODAL_MUTATIONS.TOGGLE_LANG_DIALOG,
+      MODAL_MUTATIONS.TOGGLE_SEARCH_MODAL,
+    ]) {
+      bg._lastPaint = 0
+      store.commit(mut, true)
+      bg._loop()
+      expect(renderSpy).not.toHaveBeenCalled()
+      store.commit(mut, false)
+    }
+
+    renderSpy.mockRestore()
     bg.destroy()
     parent.remove()
   })

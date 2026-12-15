@@ -11,6 +11,7 @@ import { paintSwitchSlider2D } from './paint-2d.js'
 import { framePool } from '../../../motion/frame.js'
 import { springStep } from '../../../motion/spring.js'
 import { SLIDER_SPRING } from '@core/tokens/motion/slider.js'
+import { FRAME_BUDGET } from '@core/tokens/motion/frame-budget.js'
 import type { SwitchWebGL } from '../switch-slider.js'
 
 /**
@@ -27,13 +28,11 @@ export function renderStatic(host: SwitchWebGL): void {
 
   host.knobX = host._pToKnobX(host.currentP)
 
-  const now = performance.now()
-
   // `gl || _wasm` — the wasm backend claims useWebGL without a GL context.
   if (host.useWebGL && (host.gl || host._wasm)) {
-    renderWebGL(host, now)
+    renderWebGL(host, performance.now())
   } else if (host.ctx) {
-    renderCanvas2D(host, now)
+    renderCanvas2D(host, performance.now())
   }
 }
 
@@ -72,6 +71,14 @@ export function animate(host: SwitchWebGL): void {
   host.knobX = host._pToKnobX(host.currentP)
 
   if (host.useWebGL && (host.gl || host._wasm)) {
+    const settled = host.currentP === host.targetP && host.velP === 0
+
+    if (settled && host._lastPaint && now - host._lastPaint < FRAME_BUDGET.AMBIENT_CANVAS_MS) {
+      return
+    }
+
+    host._lastPaint = now
+
     renderWebGL(host, now)
   } else if (host.ctx) {
     renderCanvas2D(host, now)

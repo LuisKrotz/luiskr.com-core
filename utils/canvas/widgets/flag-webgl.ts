@@ -24,9 +24,13 @@ import { flagUrl } from './flag/texture.js'
 import { wasmImageDecoder } from '@core/utils/wasm/wasm-image-decoder.js'
 import { FLAG_TEXTURE } from '@core/tokens/media/flag-texture.js'
 import { FLAG_DIMENSIONS } from '@core/tokens/media/dimensions.js'
+import { FRAME_BUDGET } from '@core/tokens/motion/frame-budget.js'
 import { GPU_WIDGET_DRIVE, GPU_WIDGET_KINDS } from '@core/tokens/motion/gpu-widgets.js'
 import { hasWebGpu, mountWebGpuWidget } from '../../gpu/webgpu-widget.js'
 import type { WidgetHandle } from '../../gpu/webgpu-widget.js'
+
+/** Monotonic phase counter so mounted flags stagger across ambient ticks. */
+let _flagSlot = 0
 
 /**
  * WebGL Flag Animator for Language Selection Buttons
@@ -73,6 +77,10 @@ export class FlagWebGL {
   _wasmPending = false
   /** Last wasm-painted t — frame(dt) consumes deltas, not absolutes. */
   _wasmT = 0
+  /** Last painted frame timestamp — drives the ambient repaint cap. */
+  _lastPaint = 0
+  /** Stagger slot within FLAG_STAGGER_SLOTS — spreads idle repaints across frames. */
+  _staggerSlot = _flagSlot++ % FRAME_BUDGET.FLAG_STAGGER_SLOTS
 
   constructor(canvas: HTMLCanvasElement, langOption: LangOption) {
     this.canvas = canvas

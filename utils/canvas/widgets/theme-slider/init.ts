@@ -28,8 +28,9 @@ import { devWarn } from '@core/devlog.js'
  * rather than stair-stepped on the tiny 64px track.
  */
 function backingDpr(): number {
-  return (
-    Math.max((typeof window !== TYPE_STRINGS.UNDEFINED ? window.devicePixelRatio : 1) || 1, 2) * 2
+  return Math.min(
+    Math.max((typeof window !== TYPE_STRINGS.UNDEFINED ? window.devicePixelRatio : 1) || 1, 1),
+    2
   )
 }
 

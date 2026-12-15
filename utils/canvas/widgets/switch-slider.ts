@@ -71,6 +71,8 @@ export class SwitchWebGL {
   _wasmPending = false
   /** Last wasm-painted t — frame(dt) consumes deltas, not absolutes. */
   _wasmT = 0
+  /** Last painted timestamp — throttles settled ambient draws to AMBIENT_CANVAS_MS. */
+  _lastPaint = 0
 
   constructor(
     canvas: HTMLCanvasElement,

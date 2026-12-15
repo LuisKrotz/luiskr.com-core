@@ -15,6 +15,7 @@ $_FLAG_W: to-rem($space-2xl - $space-3xs);
 
 // Icon inside an option button.
 .pref-option-icon {
+  position: relative;
   font-size: to-rem($space-2xl);
   line-height: 1;
   display: flex;
@@ -58,6 +59,14 @@ $_FLAG_W: to-rem($space-2xl - $space-3xs);
   border-radius: var(--radius-xs);
   box-shadow: 0 to-rem($space-hairline) to-rem($space-xs) rgba($color-black, 0.25);
   pointer-events: none;
+
+  // Keep the fallback canvas out of flex flow so it never sits beside
+  // .flag-img and inflates the button width before WebGL paints, while
+  // staying laid out at 44px height so IntersectionObserver stays active.
+  &.is-fallback {
+    position: absolute;
+    opacity: 0;
+  }
 }
 
 // Split flag: two country flags side by side with a thin dividing line

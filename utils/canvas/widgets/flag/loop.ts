@@ -8,6 +8,7 @@
 
 import { STATE_CLASSES } from '@core/tokens/classes/state.js'
 import { STATE_STRINGS } from '@core/tokens/strings/state.js'
+import { FRAME_BUDGET } from '@core/tokens/motion/frame-budget.js'
 import store from '@core/store.js'
 import { framePool } from '../../../motion/frame.js'
 import { flagRenderer } from './renderer.js'
@@ -119,6 +120,25 @@ export function animateFlag(flag: FlagWebGL): void {
   flag.hoverLevel += (targetH - flag.hoverLevel) * 0.12
 
   if (flag.useWebGL && flag.isLoaded) {
+    // Ambient throttle: sixteen idle flags repainting the wave at native
+    // refresh (120–240Hz) saturate the compositor — each paint is a GL
+    // draw + 2D blit + texture upload. The wave is slow cloth motion, so
+    // idle repaints cap at AMBIENT_CANVAS_MS and stagger across slots;
+    // hover transitions bypass the cap and paint every frame.
+    const interactive = flag.isHovered || flag.hoverLevel > FRAME_BUDGET.HOVER_SETTLE_EPSILON
+
+    if (!interactive && flag._lastPaint && now - flag._lastPaint < FRAME_BUDGET.AMBIENT_CANVAS_MS)
+      return
+
+    const firstPaint = flag._lastPaint === 0
+
     flag._renderWebGL(now)
+
+    if (!flag.canvas.classList.contains(STATE_CLASSES.IS_FALLBACK)) {
+      flag._lastPaint = firstPaint
+        ? now -
+          (flag._staggerSlot * FRAME_BUDGET.AMBIENT_CANVAS_MS) / FRAME_BUDGET.FLAG_STAGGER_SLOTS
+        : now
+    }
   }
 }

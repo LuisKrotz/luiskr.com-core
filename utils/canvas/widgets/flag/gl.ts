@@ -89,6 +89,10 @@ export function disposeFlagGL(renderer: FlagRenderer): void {
 
   renderer._bitmapPending.clear()
 
+  renderer._uploadTick = -1
+
+  renderer._uploadsInTick = 0
+
   renderer.gl = null
 
   renderer.canvas = null

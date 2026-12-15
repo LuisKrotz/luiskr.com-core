@@ -251,11 +251,16 @@
     }
 
     // Off-fan card — it leaves in place: only its opacity and visibility
-    // ease, so it never slides across the deck while hiding.
+    // ease, so it never slides across the deck while hiding. Pause its
+    // border sheen so invisible cards never schedule opacity repaints.
     &--hidden {
       transition:
         opacity 0.28s ease,
         visibility 0.45s ease;
+
+      &::before {
+        animation-play-state: paused;
+      }
     }
 
     // Landscape bands ≥1024 — the image-only card chrome: the inset
@@ -271,88 +276,96 @@
     }
   }
 
-  // Autoplay border light — the countdown as a light filling the card's
-  // border band clockwise from 12 o'clock: a conic-gradient clipped to
-  // the border ring via the same mask-composite the edge sheen uses.
-  // --card-stack-timer-p is written per-frame on the host by autoplay.ts
-  // (registered @property interpolation doesn't work inside shadow-
-  // adopted sheets) — one inline write drives this ring and the
-  // transport's off the same banked clock, frozen mid-lap while paused.
-  // A soft accent ramp behind a white-hot leading edge sells the
-  // "light" crest.
+  // Autoplay countdown delay token — initialized at 0ms here on the section
+  // and updated by autoplay.ts only on arm/resume/lap edges so children
+  // inherit without per-frame style invalidations.
+  --card-stack-timer-delay: 0ms;
+
+  // Autoplay border light — SVG stroke-dashoffset countdown riding the
+  // card's border annulus. CSS animates stroke-dashoffset from 100→0 over
+  // 10s with --card-stack-timer-delay syncing resumed segments to the
+  // banked JS clock — zero per-frame JS writes, zero conic-gradient
+  // repaints.
   &-timer {
     position: absolute;
-    // inset:0 resolves against the card's PADDING box — one hairline
-    // inside the border, which reads as a second thinner ring (the
-    // "rough edge" seam). Outsetting by the border width drops the band
-    // exactly on the border annulus: the lit arc IS the border, same
-    // hairline thickness, no parallel line.
     inset: calc(var(--space-hairline) * -1);
-    border-radius: inherit;
-    // `from 0deg` starts the lap at 12 o'clock; the tail feathers in
-    // over the first stops and the accent-tinted crest dissolves over
-    // the last 2% — no hard seam at the start, no hard-cut edge at
-    // the head (0.75% used to read as a hard edge).
-    padding: var(--space-hairline);
-    background: conic-gradient(
-      from 0deg,
-      transparent 0%,
-      var(--color-accent) 6%,
-      var(--color-accent) max(calc(var(--card-stack-timer-p) - 4%), 0%),
-      color-mix(in srgb, var(--color-accent) 45%, var(--color-white-raw)) var(--card-stack-timer-p),
-      transparent calc(var(--card-stack-timer-p) + 2%)
-    );
-    -webkit-mask:
-      linear-gradient(var(--color-white-raw) 0 0) content-box,
-      linear-gradient(var(--color-white-raw) 0 0);
-    -webkit-mask-composite: xor;
-    mask:
-      linear-gradient(var(--color-white-raw) 0 0) content-box,
-      linear-gradient(var(--color-white-raw) 0 0);
-    mask-composite: exclude;
+    width: calc(100% + var(--space-hairline) * 2);
+    height: calc(100% + var(--space-hairline) * 2);
+    overflow: visible;
     pointer-events: none;
     opacity: 0;
     transition: opacity 0.28s ease;
 
-    // The light's bloom — a copy of the same lit arc on a band only
-    // slightly wider than the border itself, blurred into a soft halo
-    // around the hairline core (the mask clips the blur to the band so
-    // it hugs the card edge). The band stays narrow on purpose: a fat
-    // halo read as a thicker border whenever the light was on. The
-    // extra outset centres the band on the border path so the glow
-    // spills to BOTH sides of the edge instead of pooling inside.
-    &::after {
-      content: '';
-      position: absolute;
-      inset: calc(var(--space-2xs) * -1);
-      border-radius: inherit;
-      padding: var(--space-xs);
-      background: inherit;
-      -webkit-mask:
-        linear-gradient(var(--color-white-raw) 0 0) content-box,
-        linear-gradient(var(--color-white-raw) 0 0);
-      -webkit-mask-composite: xor;
-      mask:
-        linear-gradient(var(--color-white-raw) 0 0) content-box,
-        linear-gradient(var(--color-white-raw) 0 0);
-      mask-composite: exclude;
-      filter: blur(var(--space-xs));
-      opacity: 0.4;
-      pointer-events: none;
+    &-arc,
+    &-glow,
+    &-crest {
+      x: var(--space-hairline);
+      y: var(--space-hairline);
+      width: calc(100% - var(--space-hairline) * 2);
+      height: calc(100% - var(--space-hairline) * 2);
+      rx: var(--radius-lg);
+      ry: var(--radius-lg);
+      fill: none;
+      stroke-linecap: round;
 
-      // Blur filter off the mobile budget — the halo is desktop-only.
-      @include gpu-budget {
-        content: none;
+      @media (min-width: 1024px) and (orientation: landscape) {
+        rx: var(--radius-xl);
+        ry: var(--radius-xl);
       }
+    }
+
+    &-arc {
+      stroke: var(--color-accent);
+      stroke-width: var(--space-hairline);
+      stroke-dasharray: 100;
+      stroke-dashoffset: 100;
+    }
+
+    &-glow {
+      stroke: var(--color-accent);
+      stroke-width: var(--space-xs);
+      stroke-dasharray: 100;
+      stroke-dashoffset: 100;
+      opacity: 0.28;
+
+      @include gpu-budget {
+        display: none;
+      }
+    }
+
+    &-crest {
+      stroke: color-mix(in srgb, var(--color-accent) 45%, var(--color-white-raw));
+      stroke-width: var(--space-2xs);
+      stroke-dasharray: 2 98;
+      stroke-dashoffset: 100;
+      opacity: 0;
     }
   }
 
   // The countdown's paint — only the front card's border fills, gated
-  // behind --auto so a stopped deck shows no ring at all. Paused/held
-  // needs no rule — the JS writer stops and the gradient holds the
-  // banked position.
+  // behind --auto so a stopped deck shows no ring at all.
   &--auto &-card--active &-timer {
     opacity: 1;
+
+    &-arc,
+    &-glow {
+      animation: #{$_B_CARD_STACK}-timer-fill 10s linear var(--card-stack-timer-delay) forwards;
+    }
+
+    &-crest {
+      animation: #{$_B_CARD_STACK}-timer-crest 10s linear var(--card-stack-timer-delay) forwards;
+    }
+  }
+
+  // Paused or overlay/offscreen-held — freeze the SVG countdown strokes
+  // and pause card border-sheen breathing while covered or held.
+  &--auto-paused {
+    .#{$_B_CARD_STACK}-timer-arc,
+    .#{$_B_CARD_STACK}-timer-glow,
+    .#{$_B_CARD_STACK}-timer-crest,
+    .#{$_B_CARD_STACK}-card::before {
+      animation-play-state: paused;
+    }
   }
 
   // The whole card is the link — the content clip (the shell is open for
@@ -666,6 +679,39 @@
   }
 }
 
+// SVG border countdown fill — draws the active card's stroke clockwise
+// over the 10s autoplay lap without main-thread style writes.
+@keyframes #{$_B_CARD_STACK}-timer-fill {
+  0% {
+    stroke-dashoffset: 100;
+  }
+
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+// Leading crest highlight riding the head of the border countdown.
+@keyframes #{$_B_CARD_STACK}-timer-crest {
+  0% {
+    stroke-dashoffset: 100;
+    opacity: 0;
+  }
+
+  4% {
+    opacity: 1;
+  }
+
+  96% {
+    opacity: 1;
+  }
+
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
 // Scroll-gesture park — the sheen ring is a masked pseudo layer, so its
 // opacity loop re-rasters every frame instead of compositing. While a
 // scroll gesture is live the animation freezes mid-breath (compositor
@@ -681,10 +727,6 @@ html.is-scrolling .#{$_B_CARD_STACK}-card::before,
 .#{$_B_CARD_STACK}-card:focus-within {
   border-color: var(--focus-ring);
 }
-
-// (No @property/@keyframes — shadow-adopted sheets can't register or
-// interpolate custom properties; autoplay.ts writes --card-stack-timer-p
-// per frame instead, which also freezes correctly on pause/hold.)
 
 // The @media print block lives in card-stack/_print.scss — it must
 // compile AFTER _controls/_index/_info so its equal-specificity display

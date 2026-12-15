@@ -85,6 +85,8 @@ export class MenuBackgroundWebGL {
   _wasmFailed = false
   /** In-flight mount — restore() must not double-mount on re-entry. */
   _wasmPending = false
+  /** Last painted frame timestamp — throttles settled contour drift to AMBIENT_CANVAS_MS. */
+  _lastPaint = 0
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas

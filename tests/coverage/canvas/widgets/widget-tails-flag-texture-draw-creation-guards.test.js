@@ -2,10 +2,11 @@
  * @file widget-tails-flag-texture-draw-creation-guards.test.js
  * @description Split from widget-tails.test.js — covers the "flag texture/draw — creation guards" describe.
  */
-import { describe, test, expect } from '@jest/globals'
+import { describe, test, expect, jest } from '@jest/globals'
 import { flagTexture } from '@core/utils/canvas/widgets/flag/texture.js'
 import { drawFlag } from '@core/utils/canvas/widgets/flag/draw.js'
 import { FlagRenderer } from '@core/utils/canvas/widgets/flag/renderer.js'
+import { FRAME_BUDGET } from '@core/tokens/motion/frame-budget.js'
 import { createMockGL } from '@tests/fixtures/mock-webgl.js'
 import { LOCALES } from '@core/constants.js'
 import { HTML_TAGS } from '@core/tokens/elements/html.js'
@@ -99,5 +100,112 @@ describe('flag texture/draw — creation guards', () => {
     }
 
     expect(drawFlag(r, flag, 1)).toBe(false)
+  })
+
+  test('drawFlag enforces per-tick upload budget, grow-only sharedCanvas, and blits into flag.ctx', () => {
+    const r = new FlagRenderer()
+    const gl = createMockGL()
+
+    r._initProgram(gl)
+    r.gl = gl
+    r.canvas = makeCanvas()
+
+    // Cold texture returns null when budget is exhausted for tick, or when
+    // cc2 exceeds remaining budget.
+    r.textures.clear()
+    r.texture = jest.fn((cc) => (cc === 'us' || cc === 'gb' ? { id: cc } : null))
+
+    const nowSpy = jest.spyOn(performance, 'now').mockReturnValue(800)
+
+    const makeFlag = (cc, cc2 = null, w = 80, h = 40) => {
+      const canvas = makeCanvas()
+
+      canvas.width = w
+      canvas.height = h
+
+      return {
+        lang: lang(LOCALES.EN, cc, cc2),
+        canvas,
+        ctx: { clearRect: jest.fn(), drawImage: jest.fn() },
+        hoverLevel: 0,
+        _getAnimType: () => 0,
+        _splitPoint: () => 0.5,
+      }
+    }
+
+    // Exhaust upload budget on tick 100 (2 uploads allowed).
+    expect(r.canUpload(100)).toBe(true)
+    r.noteUpload()
+    expect(r.canUpload(100)).toBe(true)
+    r.noteUpload()
+    expect(r.canUpload(100)).toBe(false)
+
+    // Missing cc when budget exhausted → returns false without calling texture().
+    expect(drawFlag(r, makeFlag('de'), 1)).toBe(false)
+    expect(r.texture).not.toHaveBeenCalled()
+
+    // Cached cc hits textures.get fast-path even if budget is exhausted; missing cc2 still stops.
+    r.textures.set('us', { id: 'us' })
+    expect(drawFlag(r, makeFlag('us', 'gb'), 1)).toBe(false)
+
+    // Advance tick so budget resets, upload fails → noteUpload not called, returns false.
+    nowSpy.mockReturnValue(816)
+    const missingFlag = makeFlag('fr')
+
+    expect(drawFlag(r, missingFlag, 1)).toBe(false)
+
+    // Cached cc + grow-only sharedCanvas branches: start 0x0 -> grow W & H (80x40),
+    // then narrower & taller (60x60), then smaller (40x30) keeps max dims 80x60.
+    r.canvas.width = 0
+    r.canvas.height = 0
+    r.textures.set('gb', { id: 'gb' })
+
+    const dualFlag = makeFlag('us', 'gb', 80, 40)
+
+    expect(drawFlag(r, dualFlag, 1)).toBe(true)
+    expect(r.canvas.width).toBe(80)
+    expect(r.canvas.height).toBe(40)
+    expect(dualFlag.ctx.drawImage).toHaveBeenCalledWith(r.canvas, 0, 0, 80, 40, 0, 0, 80, 40)
+
+    const tallerFlag = makeFlag('us', null, 60, 60)
+
+    expect(drawFlag(r, tallerFlag, 1)).toBe(true)
+    expect(r.canvas.width).toBe(80)
+    expect(r.canvas.height).toBe(60)
+
+    const smallerFlag = makeFlag('us', null, 40, 30)
+
+    expect(drawFlag(r, smallerFlag, 1)).toBe(true)
+    expect(r.canvas.width).toBe(80)
+    expect(r.canvas.height).toBe(60)
+
+    // Missing ctx post-draw returns false via FlagRenderer.draw delegate.
+    const nullCtxFlag = makeFlag('us', null, 40, 30)
+
+    nullCtxFlag.ctx = null
+    expect(r.draw(nullCtxFlag, 1)).toBe(false)
+
+    // Real FlagRenderer.texture() upload inside budget increments _uploadsInTick.
+    r.textures.clear()
+    delete r.texture
+    r.images.set('es', { complete: true, naturalWidth: 4 })
+    nowSpy.mockReturnValue(832)
+
+    const proto = window.HTMLCanvasElement.prototype
+    const orig = proto.getContext
+
+    proto.getContext = function (type) {
+      return String(type) === WEBGL_STRINGS.CONTEXT_2D
+        ? { drawImage: () => {} }
+        : orig.call(this, type)
+    }
+
+    try {
+      expect(drawFlag(r, makeFlag('es'), 1)).toBe(true)
+      expect(r._uploadsInTick).toBeLessThanOrEqual(FRAME_BUDGET.FLAG_UPLOADS_PER_FRAME)
+    } finally {
+      proto.getContext = orig
+      nowSpy.mockRestore()
+    }
   })
 })

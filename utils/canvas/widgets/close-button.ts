@@ -67,6 +67,8 @@ export class CloseButtonWebGL {
   _wasmPending = false
   /** Last wasm-painted t — frame(dt) consumes deltas, not absolutes. */
   _wasmT = 0
+  /** Last animate() timestamp — makes the channel easings frame-rate independent. */
+  _animT = 0
   /**
    * Pour-armed click — set by onClick, consumed by animate() once the
    * liquid fill is visibly up. On touch there is no hover to warm the

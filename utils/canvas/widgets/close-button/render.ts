@@ -60,6 +60,8 @@ export function renderStatic(host: CloseButtonWebGL): void {
 
   host.rotation = host.hoverLevel * Math.PI
 
+  host._animT = 0
+
   const now = performance.now()
 
   // `gl || _wasm` — the wasm backend claims useWebGL without a GL context.
@@ -93,6 +95,14 @@ export function animate(host: CloseButtonWebGL): void {
 
   const now = performance.now()
 
+  // Wall-clock normalized to 60Hz steps so the stroke draw-in and liquid
+  // pour finish on schedule (~830ms) even when frame rate dips on open.
+  const dt = host._animT ? Math.min((now - host._animT) * 0.001, 0.05) : 1 / 60
+
+  host._animT = now
+
+  const step = dt * 60
+
   // Liquid fill: 1.6%/frame — deliberately the slowest channel so the
   // turquoise wash feels like it's pouring rather than toggling
   // (~1s to fill on hover-in, same on drain). A pour-armed click pins
@@ -100,14 +110,14 @@ export function animate(host: CloseButtonWebGL): void {
   // drain the fill before the fire point.
   const targetHover = host.isHovered || host._fireOnFill ? 1.0 : 0.0
 
-  host.hoverLevel += (targetHover - host.hoverLevel) * LIQUID_RATE
+  host.hoverLevel += (targetHover - host.hoverLevel) * Math.min(1, LIQUID_RATE * step)
 
   // X spin follows the fill at a faster 4%/frame so the rotation
   // *finishes* near the end of the pour rather than tracking it 1:1 —
   // target is a half-turn (π) at full hover.
   const targetRot = host.hoverLevel * Math.PI
 
-  host.rotation += (targetRot - host.rotation) * ROT_RATE
+  host.rotation += (targetRot - host.rotation) * Math.min(1, ROT_RATE * step)
 
   // Pour-armed click — release the action once the fill reads: the
   // liquid IS the close signature, and an instant close hid it
@@ -117,7 +127,7 @@ export function animate(host: CloseButtonWebGL): void {
   // One-time stroke draw-in: +2%/frame → the X draws itself over the
   // first ~50 frames (~830ms) after mount, then stays at 1.
   if (host.drawProgress < 1.0) {
-    host.drawProgress = Math.min(1.0, host.drawProgress + DRAW_RATE)
+    host.drawProgress = Math.min(1.0, host.drawProgress + DRAW_RATE * step)
   }
 
   // Settle-sleep — with the X fully drawn, no hover and the shockwave
@@ -136,6 +146,8 @@ export function animate(host: CloseButtonWebGL): void {
     host.hoverLevel = 0
 
     host.rotation = 0
+
+    host._animT = 0
   }
 
   if (host.useWebGL && (host.gl || host._wasm)) {

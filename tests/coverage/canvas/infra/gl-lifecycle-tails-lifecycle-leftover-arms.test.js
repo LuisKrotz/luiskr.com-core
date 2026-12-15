@@ -714,13 +714,19 @@ describe('lifecycle leftover arms', () => {
     flag._renderStatic()
     flag.animate()
 
-    // Shared-canvas resize arm: flag dims differ from the renderer's canvas.
+    // Shared-canvas grow-only resize arm: flag dims exceed the renderer's canvas.
     flag.canvas.width = 32
 
     const sharedCanvas = makeCanvas()
+
+    sharedCanvas.width = 16
+
     const renderer = {
       gl: mockGL,
       canvas: sharedCanvas,
+      textures: new Map(),
+      canUpload: () => true,
+      noteUpload: () => {},
       program: {},
       quadBuffer: {},
       aPos: 0,

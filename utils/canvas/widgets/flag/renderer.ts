@@ -8,6 +8,7 @@
  * lifecycle), flag-texture.ts (image/texture caches) and flag-draw.ts
  * (per-frame draw) — this facade keeps the pool/refcount surface.
  */
+import { FRAME_BUDGET } from '@core/tokens/motion/frame-budget.js'
 import { disposeFlagGL, initFlagGL, initFlagProgram } from './gl.js'
 import { flagImage, flagTexture } from './texture.js'
 import { drawFlag } from './draw.js'
@@ -31,6 +32,10 @@ export class FlagRenderer {
   bitmaps = new Map<string, ImageBitmap>()
   /** Country codes with an in-flight worker decode — dedupes kickWasmDecode. */
   _bitmapPending = new Set<string>()
+  /** Coarse frame-bucket id for throttling cold SVG→GL uploads per frame. */
+  _uploadTick = -1
+  /** Number of cold texture uploads performed in `_uploadTick`. */
+  _uploadsInTick = 0
   refs = 0
   lost = false
   aPos = 0
@@ -111,6 +116,27 @@ export class FlagRenderer {
 
   _initProgram(gl: WebGLRenderingContext): boolean {
     return initFlagProgram(this, gl)
+  }
+
+  /**
+   * Returns true if a cold SVG→GL texture upload is within the current
+   * frame's `FLAG_UPLOADS_PER_FRAME` budget, resetting the counter when
+   * `tick` advances.
+   * @param tick Coarse frame bucket id.
+   */
+  canUpload(tick: number): boolean {
+    if (tick !== this._uploadTick) {
+      this._uploadTick = tick
+
+      this._uploadsInTick = 0
+    }
+
+    return this._uploadsInTick < FRAME_BUDGET.FLAG_UPLOADS_PER_FRAME
+  }
+
+  /** Records one cold texture upload in the active frame bucket. */
+  noteUpload(): void {
+    this._uploadsInTick += 1
   }
 }
 
