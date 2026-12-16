@@ -12,8 +12,8 @@
 
 import { NAV_CLASSES } from '@core/tokens/classes/nav.js'
 import { NAV_GLYPH } from '@core/tokens/data/nav-glyph.js'
-import { FOCUS_EVENTS, POINTER_EVENTS } from '@core/tokens/events/dom.js'
-import { MEDIA_QUERIES } from '@core/tokens/primitives.js'
+import { FOCUS_EVENTS, POINTER_EVENTS, SW_STRINGS } from '@core/tokens/events/dom.js'
+import { CHAR_STRINGS, MEDIA_QUERIES, NET_STRINGS } from '@core/tokens/primitives.js'
 import { TYPE_STRINGS } from '@core/tokens/strings/types.js'
 
 /** Methods the wasm GlyphFx exposes to the bridge. */
@@ -48,10 +48,23 @@ export interface NavGlyphSession {
  *  once so concurrent mounts share a single wasm instantiation. */
 let runtime: Promise<GlyphRuntime | null> | null = null
 
-/** Default glue loader — dynamic-imports the wasm-pack module from the
- *  public artifacts dir (never resolvable under jest). */
-const loadGlueModule = (): Promise<GlyphModule> =>
-  import(/* @vite-ignore */ NAV_GLYPH.GLUE_URL) as Promise<GlyphModule>
+/**
+ * Default glue loader — probes the wasm-pack URL with HEAD first so an
+ * absent artifact (SPA HTML fallback) rejects cleanly instead of triggering
+ * a browser strict-MIME console error on dynamic `import()`.
+ * @returns loaded wasm-bindgen glue module
+ */
+export const loadNavGlyphGlue = async (): Promise<GlyphModule> => {
+  const res = await fetch(NAV_GLYPH.GLUE_URL, { method: NET_STRINGS.METHOD_HEAD })
+
+  const mime = res.headers.get(NET_STRINGS.HEADER_CONTENT_TYPE) ?? CHAR_STRINGS.EMPTY
+
+  if (!res.ok || !mime.includes(SW_STRINGS.SCRIPT_MIME)) {
+    throw new Error(NAV_GLYPH.GLUE_URL)
+  }
+
+  return import(/* @vite-ignore */ NAV_GLYPH.GLUE_URL) as Promise<GlyphModule>
+}
 
 /**
  * Loads the wasm glue once and resolves the shared runtime; any failure
@@ -88,7 +101,7 @@ export const mountNavGlyph = async (
   host: HTMLElement,
   kind: number,
   colorProps: [string, string],
-  loadModule: () => Promise<GlyphModule> = loadGlueModule
+  loadModule: () => Promise<GlyphModule> = loadNavGlyphGlue
 ): Promise<NavGlyphSession | null> => {
   const canvas = host.shadowRoot?.querySelector<HTMLCanvasElement>(
     `.${NAV_CLASSES.NAV_GLYPH_CANVAS}`

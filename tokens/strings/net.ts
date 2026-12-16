@@ -24,6 +24,7 @@ export const NET_STRINGS = Object.freeze({
   SCHEME_MAILTO: 'mailto:',
   SCHEME_TEL: 'tel:',
   IMAGE_PNG: 'image/png',
+  METHOD_HEAD: 'HEAD',
   METHOD_POST: 'POST',
   METHOD_PUT: 'PUT',
   METHOD_DELETE: 'DELETE',
