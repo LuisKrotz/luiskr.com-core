@@ -8,7 +8,6 @@ import store from '@core/store.js'
 import '@core/utils/data/sanitize.js'
 import { componentText } from '@core/locale/ui-text.js'
 
-import '@website/components/feedback/CookieBanner.js'
 import '@website/components/home/ContactSection.js'
 import '@website/views/not-found/NotFound.js'
 import { TEST_TEXT } from '@tests/fixtures/test-constants.js'
@@ -17,10 +16,14 @@ import { MEDIA_COMPONENT_KEYS } from '@core/tokens/data/component-keys.js'
 
 jest.unstable_mockModule('@core/firebase.js', () => ({
   signInWithGoogle: jest.fn(async () => ({ user: { uid: 'u1' } })),
-  onAuthChange: jest.fn(async (cb) => { cb(null); return () => {} }),
+  onAuthChange: jest.fn(async (cb) => {
+    cb(null)
+    return () => {}
+  }),
   logoutUser: jest.fn(async () => {}),
   fetchFirebaseDb: jest.fn(async () => ({ exists: () => false, val: () => null })),
-  getDbInstance: jest.fn(async () => ({})) }))
+  getDbInstance: jest.fn(async () => ({})),
+}))
 
 describe('ui-text tails', () => {
   test('componentText resolves the live components dict over fallback', () => {

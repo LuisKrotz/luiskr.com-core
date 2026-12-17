@@ -21,6 +21,8 @@ describe('media manifest tails 4', () => {
   const THUMB_WEBP = `${MEDIA.MOZ}${MEDIA.THUMB_SUFFIX}${MEDIA.WEBP_EXT}`
   const MOBILE = `${MEDIA.MOZ}${MEDIA.THUMB_SUFFIX}${MEDIA.MOBILE_SUFFIX}${MEDIA.EXT}`
   const MOBILE_WEBP = `${MEDIA.MOZ}${MEDIA.THUMB_SUFFIX}${MEDIA.MOBILE_SUFFIX}${MEDIA.WEBP_EXT}`
+  const LEGACY_MOBILE = `${MEDIA.MOBILE_SUFFIX}${MEDIA.MOZ}${MEDIA.THUMB_SUFFIX}${MEDIA.EXT}`
+  const LEGACY_MOBILE_WEBP = `${MEDIA.MOBILE_SUFFIX}${MEDIA.MOZ}${MEDIA.THUMB_SUFFIX}${MEDIA.WEBP_EXT}`
   const Q50 = `${MEDIA.MOZ}${MEDIA.Q50}${MEDIA.EXT}`
   const Q50_WEBP = `${MEDIA.MOZ}${MEDIA.Q50}${MEDIA.WEBP_EXT}`
   const Q75 = `${MEDIA.MOZ}${MEDIA.Q75}${MEDIA.EXT}`
@@ -63,6 +65,10 @@ describe('media manifest tails 4', () => {
       `covers/h${MEDIA.MOBILE_SUFFIX}${Q75}`,
       `covers/h${MEDIA.MOBILE_SUFFIX}${MEDIA.MOZ}${MEDIA.Q75}${MEDIA.WEBP_EXT}`,
       `covers/h${MEDIA.MOBILE_SUFFIX}${MEDIA.EXT}`,
+      // 'i' — legacy-generation mobile thumb spelling (<stem>-mobile-mozjpg…),
+      // with its webp sibling — the fallback the first Dell cover needs.
+      `covers/i${LEGACY_MOBILE}`,
+      `covers/i${LEGACY_MOBILE_WEBP}`,
       // 'media/x' — extensionless-figure stem: q50 + q75 (+webp) + q100
       // proven, the raw stem.jpg deliberately absent (the pipeline never
       // emits it) so the '' rung must gate out.
@@ -199,6 +205,17 @@ describe('media manifest tails 4', () => {
           webp: ATTR_VALUES.EMPTY,
         },
       ],
+    })
+
+    // Legacy-generation mobile thumb — the modern spelling misses, the
+    // `<stem>-mobile-mozjpg…` fallback binds and its webp sibling rides it.
+    expect(m.coverVariants(url(`covers/i${MEDIA.EXT}`))).toEqual({
+      src: url(`covers/i${MEDIA.EXT}`),
+      webp: ATTR_VALUES.EMPTY,
+      mobileJpg: url(`covers/i${LEGACY_MOBILE}`),
+      mobileWebp: url(`covers/i${LEGACY_MOBILE_WEBP}`),
+      rungs: [],
+      mobileRungs: [],
     })
 
     // coverRungs direct — the non-.jpg arm keeps the stem whole and only

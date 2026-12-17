@@ -453,6 +453,13 @@ export const CARD_STACK_LAYOUT = Object.freeze({
    *  forever without this timer. Sized past a couple of frames so a
    *  real RO delivery always wins the race to the reveal. */
   SETTLE_FALLBACK_MS: 50,
+  /** Maximum wait (ms) for document fonts before revealing the measured
+   *  deck. Font-final metrics are preferable, but the stylesheet can pull
+   *  several variable families over slow networks; hiding the whole
+   *  coverflow until every face settles turns that font latency into a
+   *  multi-second blank/LCP. Past this bound the small late-font refit is
+   *  the better tradeoff. */
+  FONT_REVEAL_TIMEOUT_MS: 1200,
   /** Border-light inset (px) — the lit band hugs the card's edge this
    *  far inside the border line so the fill stays within the card
    *  while its glow blooms across the border. */

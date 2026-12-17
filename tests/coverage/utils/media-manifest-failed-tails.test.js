@@ -30,6 +30,7 @@ describe('media manifest failure tails', () => {
     await m.initMediaManifest()
 
     expect(m.mediaManifestFailed()).toBe(true)
+    expect(m.coverManifestFailed()).toBe(true)
     expect(m.mediaManifestReady()).toBe(false)
     expect(fired).toHaveBeenCalledTimes(1)
 

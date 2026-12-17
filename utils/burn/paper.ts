@@ -462,6 +462,27 @@ function fontSignature(el: HTMLElement): string {
  * @param s The live session — owns the canvases and DOM elements.
  */
 export function syncPaper(s: BurnSession): void {
+  // Paper already rasterized — most hosts anchor once and never relocate,
+  // so the per-frame layout reads below would only force reflows against
+  // the typewriter/transition writes. Rebuilds still sample the font
+  // signature because a late font swap invalidates the knit raster.
+  if (s.lastBox) {
+    if (s.dir < 0) {
+      const font = fontSignature(s.titleEl)
+
+      if (font !== s.lastFont) {
+        s.lastFont = font
+
+        // Fall through to the raster branch — the knit picks up the
+        // settled (or still-settling) letterforms instead of the
+        // arm-time font.
+        s.lastBox = ATTR_VALUES.EMPTY
+      }
+    }
+
+    if (s.lastBox && !s.cls.ITEM_BURNED) return
+  }
+
   // Geometry is read in the overlay's LAYOUT space whenever the overlay
   // sits on the title's offsetParent chain — getBoundingClientRect
   // reports the transformed box, and hosts that ease a transform during
@@ -486,40 +507,25 @@ export function syncPaper(s: BurnSession): void {
 
   // Paper already rasterized — position-only re-anchor, never re-measure.
   if (s.lastBox) {
-    if (s.dir < 0) {
-      const font = fontSignature(s.titleEl)
+    // Position-only re-anchor exists ONLY for the ITEM_BURNED relocation
+    // contract — a host that publishes it relocates the title box in CSS
+    // at the consume beat and the canvas must follow. Hosts without it
+    // returned before the layout reads above: chasing reflowed geometry
+    // (the dealt pile's heights growing with the front card's typing,
+    // bottom-anchored columns sliding) made the raster visibly drift —
+    // the DOM ink is hidden anyway, so the burn plays where the title
+    // stood when it caught fire.
+    if (posSig === s.lastPos) return
 
-      if (font !== s.lastFont) {
-        s.lastFont = font
+    s.lastPos = posSig
 
-        // Fall through to the raster branch — the knit picks up the
-        // settled (or still-settling) letterforms instead of the
-        // arm-time font.
-        s.lastBox = ATTR_VALUES.EMPTY
-      }
-    }
+    s.canvas.style.left = `${x - _PAD_X}px`
+    s.canvas.style.top = `${y - _PAD_TOP}px`
 
-    if (s.lastBox) {
-      // Position-only re-anchor exists ONLY for the ITEM_BURNED
-      // relocation contract — a host that publishes it relocates the
-      // title box in CSS at the consume beat and the canvas must
-      // follow. Hosts without it anchor once at the arm-time box:
-      // chasing reflowed geometry (the dealt pile's heights growing
-      // with the front card's typing, bottom-anchored columns sliding)
-      // made the raster visibly drift — the DOM ink is hidden anyway,
-      // so the burn plays where the title stood when it caught fire.
-      if (!s.cls.ITEM_BURNED || posSig === s.lastPos) return
+    // The GPU particle canvas rides the same re-anchor.
+    mirrorBurnGpuCanvas(s)
 
-      s.lastPos = posSig
-
-      s.canvas.style.left = `${x - _PAD_X}px`
-      s.canvas.style.top = `${y - _PAD_TOP}px`
-
-      // The GPU particle canvas rides the same re-anchor.
-      mirrorBurnGpuCanvas(s)
-
-      return
-    }
+    return
   }
 
   const dpr = Math.min(_DPR_CAP, globalThis.devicePixelRatio || 1)

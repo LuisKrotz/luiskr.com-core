@@ -26,6 +26,27 @@ jest.unstable_mockModule('@core/utils/gpu/webgpu-widget.js', () => ({
 /** Short flush — widget mount/event steps settle within ~30ms. */
 const flush = (ms = 30) => new Promise((r) => setTimeout(r, ms))
 
+/**
+ * Bounded condition wait — the deferred mount crosses an IO callback, an
+ * async artifact promise, and one rAF, so a fixed sleep is flaky when the
+ * full core suite saturates the runner. Poll instead of stretching every
+ * test with a worst-case timeout.
+ * @param {() => boolean} predicate Condition to wait for.
+ * @param {number} timeout Maximum wait in milliseconds.
+ * @returns {Promise<boolean>} True when the condition was observed.
+ */
+const waitUntil = async (predicate, timeout = 1500) => {
+  const started = Date.now()
+
+  while (!predicate()) {
+    if (Date.now() - started >= timeout) return false
+
+    await new Promise((resolve) => setTimeout(resolve, 10))
+  }
+
+  return true
+}
+
 /** Records the fake widget's setter calls. */
 let widget = null
 
@@ -95,11 +116,8 @@ describe('divider-sheen mount', () => {
 
     mount()
 
-    await flush()
+    expect(await waitUntil(() => !hr.parentElement.querySelector('canvas'))).toBe(true)
 
-    const canvas = hr.parentElement.querySelector('canvas')
-
-    expect(canvas).toBeNull()
     expect(mountCalls.length).toBe(1)
   })
 
@@ -112,7 +130,7 @@ describe('divider-sheen mount', () => {
 
     mount()
 
-    await flush()
+    expect(await waitUntil(() => widget.resizes.length > 0)).toBe(true)
 
     const canvas = hr.parentElement.querySelector('canvas')
 
@@ -121,9 +139,7 @@ describe('divider-sheen mount', () => {
     expect(canvas.style.position).toBe('absolute')
     expect(widget.resizes.length).toBeGreaterThan(0)
 
-    await flush(60)
-
-    expect(widget.frames.length).toBeGreaterThan(0)
+    expect(await waitUntil(() => widget.frames.length > 0)).toBe(true)
   })
 
   test('a teardown before the deferred mount resolves destroys the late handle', async () => {
@@ -137,7 +153,7 @@ describe('divider-sheen mount', () => {
     td()
     td() // second call is a guarded no-op
 
-    await flush(80)
+    expect(await waitUntil(() => mountResult.destroy.mock.calls.length > 0)).toBe(true)
 
     expect(mountCalls.length).toBe(1)
     expect(mountResult.destroy).toHaveBeenCalled()
@@ -163,11 +179,9 @@ describe('divider-sheen mount', () => {
 
     mount()
 
-    await flush(80)
+    expect(await waitUntil(() => widget.frames.length > 0)).toBe(true)
 
     const n = widget.frames.length
-
-    expect(n).toBeGreaterThan(0)
 
     await flush(60)
 
@@ -181,7 +195,7 @@ describe('divider-sheen mount', () => {
 
     mount()
 
-    await flush(60)
+    expect(await waitUntil(() => widget.frames.length > 0)).toBe(true)
 
     Object.defineProperty(document, 'hidden', { value: true, configurable: true })
     document.dispatchEvent(new Event('visibilitychange'))
@@ -213,7 +227,7 @@ describe('divider-sheen mount', () => {
 
     mount()
 
-    await flush()
+    expect(await waitUntil(() => widget.colors.length === 1)).toBe(true)
 
     globalThis.getComputedStyle = gcs
 
@@ -246,9 +260,7 @@ describe('divider-sheen mount', () => {
     // else-if arm runs pumpDivider, which early-returns on `!m.handle`.
     ios[0].cb([{ isIntersecting: true, target: hr }])
 
-    await flush(60)
-
-    expect(widget.frames.length).toBeGreaterThan(0)
+    expect(await waitUntil(() => widget.frames.length > 0)).toBe(true)
 
     // A visible-page event while the loop ticks — pumpDivider's raf guard.
     document.dispatchEvent(new Event('visibilitychange'))
@@ -275,7 +287,7 @@ describe('divider-sheen mount', () => {
 
     window.dispatchEvent(new Event('resize')) // handle still null → onResize's guard arm
 
-    await flush()
+    expect(await waitUntil(() => widget.resizes.length > 0)).toBe(true)
 
     const before = widget.resizes.length
 

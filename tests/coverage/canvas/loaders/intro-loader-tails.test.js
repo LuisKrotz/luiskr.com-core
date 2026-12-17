@@ -7,7 +7,6 @@ import store from '@core/store.js'
 
 import { IntroLoader } from '@core/utils/canvas/loaders/intro-loader.js'
 
-import '@website/components/feedback/CookieBanner.js'
 import { PREF_MUTATIONS, LANG_MUTATIONS } from '@core/tokens/events/mutations.js'
 import { CACHE_STORAGE_KEYS } from '@core/tokens/data/storage.js'
 
@@ -65,6 +64,27 @@ describe('intro-loader tails', () => {
     await flush(30)
 
     loader.destroy?.()
+    loader.container?.remove()
+  })
+
+  test('late boot lifts the veil without adding the hold and fade tail', async () => {
+    sessionStorage.removeItem(CACHE_STORAGE_KEYS.INTRO_SHOWN)
+    store.commit(PREF_MUTATIONS.SET_REDUCED_MOTION, false)
+    window[CACHE_STORAGE_KEYS.INTRO_T0] = performance.now() - 2000
+
+    const done = jest.fn()
+    const loader = new IntroLoader(document.body, done)
+
+    // Poll inside the normal hold+fade tail: skipping the hold after a
+    // budget-consuming boot completes in this window, while the normal
+    // path cannot.
+    for (let i = 0; i < 20 && !done.mock.calls.length; i++) await flush(15)
+
+    expect(done).toHaveBeenCalled()
+    expect(loader.container).toBeNull()
+
+    delete window[CACHE_STORAGE_KEYS.INTRO_T0]
+    sessionStorage.removeItem(CACHE_STORAGE_KEYS.INTRO_SHOWN)
     loader.container?.remove()
   })
 

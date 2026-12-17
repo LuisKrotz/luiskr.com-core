@@ -4,7 +4,6 @@
  */
 import { fetchFirebaseDb } from '@core/utils/data/db.js'
 
-import '@website/components/feedback/CookieBanner.js'
 import '@website/components/home/ContactSection.js'
 import '@website/views/not-found/NotFound.js'
 import { CACHE_STORAGE_KEYS } from '@core/tokens/data/storage.js'

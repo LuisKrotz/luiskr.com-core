@@ -182,12 +182,13 @@
     padding: var(--space-2xl) var(--space-xl);
     box-sizing: border-box;
     background-color: var(--bg-secondary);
-    // Skip layout/paint while off-screen — the media figure is the page's
-    // heaviest paint, and scroll spends its frame budget re-rendering
-    // sections that aren't visible. `auto` remembers the real size after
-    // first render; the vh estimate only sizes the pre-render placeholder.
-    content-visibility: auto;
-    contain-intrinsic-size: auto 70vh;
+    // The hero section starts inside the first viewport. A
+    // content-visibility fallback here reserves 70dvh before first render
+    // and then collapses to the media's exact aspect box — the largest
+    // measured layout shift on project routes — so the hero must render
+    // immediately instead of using the off-screen section optimization.
+    content-visibility: visible;
+    contain-intrinsic-size: none;
 
     @include layout-768() {
       padding: var(--space-3xl) var(--space-3xl);

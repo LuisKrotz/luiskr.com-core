@@ -93,8 +93,8 @@ const defaultOrtLoader = async (): Promise<OrtModule> =>
 /**
  * Modern-tier gate — ML inference is a progressive enhancement reserved
  * for es2025+ bundles. The loader stamps `window.__LK_TIER` with the
- * picked tier name ('esnext' always qualifies; `es<year>` qualifies at
- * `ML.MIN_ES_TIER` and up). When the stamp is absent (dev server,
+ * picked tier name (`es<year>` qualifies at `ML.MIN_ES_TIER` and up).
+ * When the stamp is absent (dev server,
  * prerender, tests) ML stays allowed — the EP capability probes remain
  * the real gate. A stamped older tier returns false so the ~1MB ORT
  * chunk is never fetched and callers keep their heuristic paths with
@@ -105,7 +105,7 @@ const mlTierAllowed = (): boolean => {
   // ensureOrt already proves `window` exists before calling — no re-guard.
   const tier = (window as unknown as TieredWindow)[ML.WINDOW_TIER]
 
-  if (!tier || tier === ML.TIER_ESNEXT) return true
+  if (!tier) return true
 
   const year = Number(tier.replace(ML.TIER_PREFIX, CHAR_STRINGS.EMPTY))
 

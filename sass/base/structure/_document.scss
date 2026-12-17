@@ -259,7 +259,6 @@ awards-carousel,
 custom-carousel,
 preferences-modal,
 lang-dialog,
-cookie-banner,
 portfolio-related,
 media-figure,
 media-expanded {
@@ -268,17 +267,6 @@ media-expanded {
 
 draw-text {
   display: inline;
-}
-
-// Routed content host (#main). No .modal-open fixed-position pin: it
-// pulled the whole routed tree out of flow (scrollHeight collapsed to
-// the viewport, scrollY clamped to 0 — the page jumped under the
-// modal). The native dialog's inert top layer is the scroll lock now;
-// Safari's lifted-dialog patch pins body itself.
-main {
-  // Clearance for the fixed cookie banner — without it the banner covers
-  // the page bottom (legal footer unreachable) until consent is answered.
-  padding-bottom: var(--cookie-banner-h);
 }
 
 #main {
@@ -322,7 +310,9 @@ main {
 // it until the view lands, so painting it first would spend layout/paint
 // CPU on pixels nobody ever sees. Not aria-hidden — that would filter
 // it out of Readability too.
-.reader-content {
+$_B_READER_CONTENT: 'reader-content';
+
+.#{$_B_READER_CONTENT} {
   max-width: 75ch;
   margin: 0 auto;
   padding: var(--space-lg);
@@ -340,9 +330,10 @@ main {
 
   html.js & {
     // Parked from the first frame — offscreen AND content-skipped, so
-    // the route pays zero layout/paint/media-fetch for the mirror while
-    // the intro veil covers the viewport anyway (the veil's own LQIP
-    // image is the early LCP candidate).
+    // the route pays zero layout/paint for the mirror while the intro
+    // veil covers the viewport anyway. Emitted picture markup separately
+    // routes JS browsers to a data-URI placeholder: content-visibility
+    // alone does not reliably suppress lazy media fetches.
     @extend %reader-offscreen;
     content-visibility: hidden;
   }
@@ -363,6 +354,23 @@ main {
     width: auto;
     height: auto;
     content-visibility: auto;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  html.js &--painted.#{$_B_READER_CONTENT}--offscreen {
+    // Retiring the painted mirror must not move it: the fixed box may
+    // already have painted as LCP under the veil, so jumping it to the
+    // right-edge parking slot is measured as a large layout shift even
+    // though the veil hides the pixels. Keep the exact geometry and hide
+    // the box instead — visibility changes are not layout shifts, while
+    // content-visibility still drops the retired mirror's layout work.
+    position: fixed;
+    inset: 0;
+    width: auto;
+    height: auto;
+    content-visibility: hidden;
+    visibility: hidden;
     overflow: hidden;
     pointer-events: none;
   }

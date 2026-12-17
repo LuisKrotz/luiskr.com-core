@@ -103,6 +103,116 @@ export const toMetaDescription = (str: string, max: number = META_DESCRIPTION_MA
   return cut.slice(0, Math.max(cut.lastIndexOf(CHAR_STRINGS.SPACE_CHAR), 0)).trim()
 }
 
+/** SERP title budget — longer titles truncate in Google and trigger
+ *  search-console length warnings. */
+export const SEO_TITLE_MAX = 60
+
+/**
+ * Cuts plain text at a word boundary inside `max`, adding an ellipsis only
+ * when characters were dropped.
+ * @param text Text to fit.
+ * @param max Character budget.
+ * @returns Text no longer than `max`.
+ */
+export const fitSeoText = (text: string, max: number): string => {
+  const clean = String(text || ATTR_VALUES.EMPTY)
+    .replace(/\s+/g, CHAR_STRINGS.SPACE_CHAR)
+    .trim()
+
+  if (clean.length <= max) return clean
+
+  const cut = clean.slice(0, Math.max(1, max - 1))
+  const boundary = cut.lastIndexOf(CHAR_STRINGS.SPACE_CHAR)
+
+  return `${(boundary > 0 ? cut.slice(0, boundary) : cut).trim()}${CHAR_STRINGS.ELLIPSIS}`
+}
+
+/**
+ * Middle-ellipsizes an over-budget media label, preserving both its
+ * subject-establishing head and its distinguishing tail. Long documentary
+ * captions commonly share either edge, so single-edge truncation made
+ * distinct watch pages collide in search.
+ * @param text Media caption to fit.
+ * @param max Character budget.
+ * @returns Caption no longer than `max`.
+ */
+export const fitSeoMediaLabel = (text: string, max: number): string => {
+  const clean = String(text || ATTR_VALUES.EMPTY)
+    .replace(/\s+/g, CHAR_STRINGS.SPACE_CHAR)
+    .trim()
+
+  if (clean.length <= max) return clean
+
+  const headMax = Math.ceil((max - 1) * 0.6)
+  const tailMax = max - 1 - headMax
+  const head = clean.slice(0, headMax).trim()
+  const tail = tailMax ? clean.slice(clean.length - tailMax).trim() : ATTR_VALUES.EMPTY
+
+  return `${head}${CHAR_STRINGS.ELLIPSIS}${tail}`
+}
+
+/** Project-context budget inside a truncated watch title — long enough
+ *  to keep portfolio names recognizable while preserving most of the SERP
+ *  budget for the unique asset caption. */
+const SEO_TITLE_PROJECT_MAX = 24
+
+/**
+ * Removes a redundant project-name prefix from a long media caption before
+ * truncation — CMS captions often repeat the project title, spending the
+ * SERP budget twice and pushing the asset's distinguishing words out.
+ * @param label Media asset caption.
+ * @param projectName Project display name.
+ * @returns Caption without the redundant prefix when present.
+ */
+const mediaLabelWithoutProject = (label: string, projectName: string): string => {
+  const cleanLabel = String(label || ATTR_VALUES.EMPTY)
+    .replace(/\s+/g, CHAR_STRINGS.SPACE_CHAR)
+    .trim()
+  const cleanProject = String(projectName || ATTR_VALUES.EMPTY)
+    .replace(/\s+/g, CHAR_STRINGS.SPACE_CHAR)
+    .trim()
+
+  if (!cleanProject || !cleanLabel.toLowerCase().startsWith(cleanProject.toLowerCase())) {
+    return cleanLabel
+  }
+
+  return (
+    cleanLabel
+      .slice(cleanProject.length)
+      .replace(/^[\s:;,–—|_-]+/, ATTR_VALUES.EMPTY)
+      .trim() || cleanLabel
+  )
+}
+
+/**
+ * Builds a media watch-page title inside the SERP budget — asset first,
+ * project second, brand last. The brand is a luxury afford only when
+ * the complete title fits; long captions keep the project because it is
+ * the distinguishing context. Kept in lockstep with build-time mediaTitleOf.
+ * @param projectName Project display name.
+ * @param label Media asset caption.
+ * @param brand Site brand suffix.
+ * @returns Fitted document title.
+ */
+export const mediaTitleFor = (projectName: string, label: string, brand: string): string => {
+  const brandSuffix = ` ${CHAR_STRINGS.PIPE_SEP} ${brand}`
+  const separator = ` ${CHAR_STRINGS.PIPE_SEP} `
+  const full = `${label}${separator}${projectName}${brandSuffix}`
+
+  if (full.length <= SEO_TITLE_MAX) return full
+
+  const assetLabel = mediaLabelWithoutProject(label, projectName)
+  const projectVersion = `${assetLabel}${separator}${projectName}`
+
+  if (projectVersion.length <= SEO_TITLE_MAX) return projectVersion
+
+  const projectLabel = fitSeoMediaLabel(projectName, SEO_TITLE_PROJECT_MAX)
+  const projectSuffix = `${separator}${projectLabel}`
+  const labelBudget = SEO_TITLE_MAX - projectSuffix.length
+
+  return `${fitSeoMediaLabel(assetLabel, labelBudget)}${projectSuffix}`
+}
+
 /**
  * Escapes HTML-significant characters for safe insertion into innerHTML or
  * double-quoted attributes. `&` must be replaced first so the entities
@@ -272,9 +382,21 @@ export const mediaSlugSeq = (seen: Map<string, number>, label: string): string =
 
   if (!base) return ATTR_VALUES.EMPTY
 
-  const ordinal = seen.get(base) ?? 0
+  let ordinal = seen.get(base) ?? 0
+  let candidate
 
-  seen.set(base, ordinal + 1)
+  // Reserve every generated ordinal as a slug in its own right. A caption
+  // literally named "Tour 2" slugifies to the same `tour-2` a duplicate
+  // "Tour" would generate, so allocation skips/reserves collisions instead
+  // of letting two distinct assets share one watch URL.
+  do {
+    ordinal += 1
+    candidate = ordinal === 1 ? base : `${base}-${ordinal}`
+  } while (seen.has(candidate))
 
-  return ordinal ? `${base}-${ordinal + 1}` : base
+  seen.set(base, ordinal)
+
+  if (candidate !== base) seen.set(candidate, 1)
+
+  return candidate
 }

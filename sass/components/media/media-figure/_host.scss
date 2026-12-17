@@ -89,6 +89,12 @@
   width: 100%;
   max-width: 100%;
   margin: 0 auto;
+  // The hero starts inside the first viewport. The generic host's
+  // content-visibility fallback (60vh) is used before its shadow contents
+  // first render, then collapses to the real media ratio — a large CLS
+  // event. Heroes must render immediately and keep their exact ratio.
+  content-visibility: visible;
+  contain-intrinsic-size: none;
 
   figure {
     position: relative;

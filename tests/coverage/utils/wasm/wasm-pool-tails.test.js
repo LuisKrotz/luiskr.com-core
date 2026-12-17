@@ -15,7 +15,6 @@ import { WINDOW_EVENTS } from '@core/tokens/events/dom.js'
 import { WASM_ACTIONS } from '@core/constants.js'
 
 import { TEST_TEXT } from '@tests/fixtures/test-constants.js'
-import '@website/components/feedback/CookieBanner.js'
 import '@website/components/home/ContactSection.js'
 import '@website/views/not-found/NotFound.js'
 

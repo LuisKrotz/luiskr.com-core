@@ -26,6 +26,8 @@ import { COMMON_SELECTORS } from '@core/tokens/selectors/common.js'
 import { CHAR_STRINGS } from '@core/tokens/strings/chars.js'
 import { MEDIA_QUERIES } from '@core/tokens/primitives.js'
 import { TYPE_STRINGS } from '@core/tokens/strings/types.js'
+import { STATE_STRINGS } from '@core/tokens/strings/state.js'
+import { WINDOW_EVENTS } from '@core/tokens/events/dom.js'
 import { BASE_HOST_STYLES } from '@core/tokens/styles.js'
 import { PREFETCH_CONFIG } from '@core/tokens/motion/prefetch.js'
 import type { WidthClass } from '@core/tokens/layout/css-classes.js'
@@ -525,10 +527,12 @@ export class BaseComponent extends HTMLElement {
   /**
    * Schedules the component's print-tier adoption. `?tiers` sheets keep
    * their `@media print`/`@page` blocks out of `base` behind a lazy
-   * `rcss-print` chunk — importing during idle keeps paper rules off the
-   * mount path while landing them long before a real print snapshot. The
-   * adopted sheet is permanent: print rules match nothing on screen, so
-   * neither unmount nor tier growth ever removes them.
+   * `rcss-print` chunk. The idle fetch waits for window load first:
+   * requestIdleCallback's timeout can otherwise fire during the initial
+   * network waterfall and put paper-only CSS in the critical dependency
+   * chain. After load it still lands long before a real print snapshot.
+   * The adopted sheet is permanent: print rules match nothing on screen,
+   * so neither unmount nor tier growth ever removes them.
    * @param tiered the component's `?tiers` module.
    */
   private _adoptPrintTier(tiered: TieredStyles): void {
@@ -545,23 +549,30 @@ export class BaseComponent extends HTMLElement {
 
     this._printPending = true
 
-    _scheduleIdle(() => {
-      // resolveTierKey guarantees the width loaders; `print` checked above.
-      ;(tiered.print as TierLoader)()
-        .then((mod) => {
-          this._printPending = false
-          this._printText =
-            typeof mod === TYPE_STRINGS.STRING
-              ? (mod as string)
-              : (mod as { default: string }).default
+    const scheduleFetch = () =>
+      _scheduleIdle(() => {
+        // resolveTierKey guarantees the width loaders; `print` checked above.
+        ;(tiered.print as TierLoader)()
+          .then((mod) => {
+            this._printPending = false
+            this._printText =
+              typeof mod === TYPE_STRINGS.STRING
+                ? (mod as string)
+                : (mod as { default: string }).default
 
-          if (this._isMounted) this._adoptPrintText(this._printText)
-        })
-        .catch((err: unknown) => {
-          this._printPending = false
-          devWarn('[component] print-tier stylesheet load failed', err)
-        })
-    })
+            if (this._isMounted) this._adoptPrintText(this._printText)
+          })
+          .catch((err: unknown) => {
+            this._printPending = false
+            devWarn('[component] print-tier stylesheet load failed', err)
+          })
+      })
+
+    if (document.readyState === STATE_STRINGS.COMPLETE) {
+      scheduleFetch()
+    } else {
+      window.addEventListener(WINDOW_EVENTS.LOAD, scheduleFetch, { once: true })
+    }
   }
 
   /**

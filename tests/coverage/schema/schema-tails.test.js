@@ -13,7 +13,6 @@ import {
 import { SCHEMA_STRINGS } from '@core/tokens/strings/schema.js'
 
 import { TEST_TEXT, TEST_PROJECTS } from '@tests/fixtures/test-constants.js'
-import '@website/components/feedback/CookieBanner.js'
 import '@website/components/home/ContactSection.js'
 import '@website/views/not-found/NotFound.js'
 

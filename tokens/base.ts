@@ -97,11 +97,6 @@ export const _B_SKELETON = 'skeleton'
  */
 export const _B_CAROUSEL = 'carousel'
 /**
- * BEM block fragment `cookies` — declared once here; every domain class token composes from
- * this fragment (zero-hardcoding rule 9).
- */
-export const _B_COOKIES = 'cookies'
-/**
  * BEM block fragment "b site toast" — composed by the token groups below into full class names.
  */
 export const _B_SITE_TOAST = 'site-toast'
@@ -423,10 +418,6 @@ export const _B_PREF_SECTION = `${_B_PREF}-section`
  * BEM block fragment "b pref theme btn" — composed by the token groups below into full class names.
  */
 export const _B_PREF_THEME_BTN = `${_B_PREF_THEME}-btn`
-/**
- * BEM block fragment "b cookies buttons" — composed by the token groups below into full class names.
- */
-export const _B_COOKIES_BUTTONS = `${_B_COOKIES}-buttons`
 /**
  * BEM block fragment `…` — declared once here; every domain class token composes from this
  * fragment (zero-hardcoding rule 9).

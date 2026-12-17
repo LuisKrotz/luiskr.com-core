@@ -7,7 +7,6 @@ import '@core/utils/data/sanitize.js'
 
 import { h, Fragment } from '@core/jsx.js'
 
-import '@website/components/feedback/CookieBanner.js'
 import '@website/components/home/ContactSection.js'
 import '@website/views/not-found/NotFound.js'
 
@@ -19,10 +18,14 @@ import { CHAR_STRINGS } from '@core/tokens/strings/chars.js'
 
 jest.unstable_mockModule('@core/firebase.js', () => ({
   signInWithGoogle: jest.fn(async () => ({ user: { uid: 'u1' } })),
-  onAuthChange: jest.fn(async (cb) => { cb(null); return () => {} }),
+  onAuthChange: jest.fn(async (cb) => {
+    cb(null)
+    return () => {}
+  }),
   logoutUser: jest.fn(async () => {}),
   fetchFirebaseDb: jest.fn(async () => ({ exists: () => false, val: () => null })),
-  getDbInstance: jest.fn(async () => ({})) }))
+  getDbInstance: jest.fn(async () => ({})),
+}))
 
 describe('jsx tails', () => {
   test('style object/string, event listeners, mapped + raw props', () => {
@@ -32,14 +35,20 @@ describe('jsx tails', () => {
       className: TEST_TEXT.HELLO,
       style: { color: 'red', '--x': '1' },
       htmlFor: TEST_TEXT.SECOND,
-      'data-zeta': '1' })
+      'data-zeta': '1',
+    })
 
     el.dispatchEvent(new Event(MOUSE_EVENTS.CLICK))
 
     expect(onClick).toHaveBeenCalled()
     expect(el.className).toBe(TEST_TEXT.HELLO)
 
-    const el2 = h(HTML_TAGS.DIV, { style: 'color:red', playsInline: true, ref: (n) => n, dangerouslySetInnerHTML: undefined })
+    const el2 = h(HTML_TAGS.DIV, {
+      style: 'color:red',
+      playsInline: true,
+      ref: (n) => n,
+      dangerouslySetInnerHTML: undefined,
+    })
 
     expect(el2).toBeTruthy()
 

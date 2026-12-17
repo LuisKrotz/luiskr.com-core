@@ -15,6 +15,7 @@ import { TYPE_STRINGS } from '@core/tokens/strings/types.js'
 import bootLoaders from 'virtual:i18n-boot-index'
 import { CACHE_STORAGE_KEYS } from '@core/tokens/data/storage.js'
 import { CDN_URLS } from '@core/tokens/media/urls.js'
+import { MEDIA_ATTRS } from '@core/tokens/attrs/media.js'
 
 /** Minimal Firebase-style snapshot shape callers consume. */
 export interface DbSnapshot {
@@ -94,24 +95,48 @@ const _fromBootstrap = async (cleanPath: string): Promise<unknown> => {
 }
 
 /**
- * Starts downloading the core snapshot chunk for a locale right away so the
- * first render does not wait for an extra network hop after the route chunk.
+ * Starts downloading one snapshot chunk for a locale right away so the first
+ * render does not wait for an extra network hop after the route chunk.
+ * @param locale Locale whose snapshot chunk should load.
+ * @param part Snapshot partition to warm (`core` or `projects`).
  */
-export const warmBootstrap = (locale: string): void => {
+const warmBootstrapPart = (locale: string, part: string): void => {
   const loader = (bootLoaders as Record<string, BootLoader> | undefined)?.[locale]
 
   if (!loader) return
 
-  const key = `${locale}/${DB_PATHS.CORE_SEGMENT}`
+  const key = `${locale}/${part}`
 
   if (!_bootChunks.has(key)) {
     _bootChunks.set(
       key,
-      loader[DB_PATHS.CORE_SEGMENT]()
+      loader[part]()
         .then((m) => m.default)
         .catch(() => null)
     )
   }
+}
+
+/**
+ * Starts downloading the core snapshot chunk for a locale right away so the
+ * first render does not wait for an extra network hop after the route chunk.
+ * @param locale Locale whose core snapshot chunk should load.
+ */
+export const warmBootstrap = (locale: string): void => {
+  warmBootstrapPart(locale, DB_PATHS.CORE_SEGMENT)
+}
+
+/**
+ * Starts downloading the projects snapshot chunk for a locale right away.
+ * Project data is part of the critical render path on project routes;
+ * warming it beside the route chunk removes the serialized dynamic-import
+ * hop that otherwise leaves the skeleton mounted for another network round
+ * trip and reintroduces the content as a layout shift. Home paper copy
+ * deliberately warms the same chunk only after window load.
+ * @param locale Locale whose projects snapshot chunk should load.
+ */
+export const warmBootstrapProjects = (locale: string): void => {
+  warmBootstrapPart(locale, DB_PATHS.PROJECTS_SEGMENT)
 }
 
 /** Reads the localStorage mirror of a node (offline fallback); null-safe. */
@@ -154,10 +179,22 @@ const _writeLocalCache = (cleanPath: string, data: unknown): void => {
   }
 }
 
-/** Fetches a node via the RTDB REST endpoint and mirrors it to localStorage. */
-const _fetchNetwork = async (cleanPath: string): Promise<unknown> => {
+/**
+ * Fetches a node via the RTDB REST endpoint and mirrors it to localStorage.
+ * Snapshot revalidation is background work: once the boot chunk has already
+ * painted content, its live-check requests must not compete with the hero,
+ * fonts, or route chunks for the constrained first-load queue.
+ * @param cleanPath Normalized RTDB node path.
+ * @param background Whether this is a low-priority stale-while-revalidate refresh.
+ */
+const _fetchNetwork = async (cleanPath: string, background = false): Promise<unknown> => {
+  const init: RequestInit = background
+    ? { priority: MEDIA_ATTRS.FETCH_PRIORITY_LOW as RequestPriority }
+    : {}
+
   const res = await fetch(
-    `${CDN_URLS.FIREBASE_DB}${CHAR_STRINGS.SLASH}${cleanPath}${CHAR_STRINGS.JSON_EXT}`
+    `${CDN_URLS.FIREBASE_DB}${CHAR_STRINGS.SLASH}${cleanPath}${CHAR_STRINGS.JSON_EXT}`,
+    init
   )
 
   if (!res.ok) throw new Error(`HTTP ${res.status}`)
@@ -209,7 +246,7 @@ export const fetchFirebaseDb = async (
 
       const serialized = _sortedStringify(boot)
 
-      _fetchNetwork(cleanPath)
+      _fetchNetwork(cleanPath, true)
         .then((live) => {
           // A missing live node must not wipe content rendered from the
           // snapshot (e.g. locales not yet pushed to Firebase).

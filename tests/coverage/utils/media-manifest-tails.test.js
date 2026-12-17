@@ -60,14 +60,20 @@ describe('media manifest tails', () => {
     }))
 
     const m = await import('@core/utils/media/manifest.js')
+    const coverArrivedEarly = jest.fn()
+
+    m.onCoverManifest(coverArrivedEarly)
 
     await m.initMediaManifest()
+
+    expect(coverArrivedEarly).toHaveBeenCalledTimes(1)
 
     // Repeat call resolves immediately — keys already present.
     await m.initMediaManifest()
 
     expect(globalThis.fetch).toHaveBeenCalledTimes(1)
     expect(m.mediaManifestReady()).toBe(true)
+    expect(m.coverManifestReady()).toBe(true)
     expect(m.mediaKeyExists(CDN_IMG)).toBe(true)
     expect(m.webpIfExists(CDN_IMG)).toBe(CDN_WEBP)
     expect(m.webmIfExists(`${CDN_URLS.CDN_BASE}${KEY}${MEDIA.VIDEO_EXT}`)).toBe(
@@ -85,6 +91,17 @@ describe('media manifest tails', () => {
     expect(m.webmIfExists(`${CDN_URLS.CDN_BASE}unconverted/clip${MEDIA.VIDEO_EXT}`)).toBe(
       ATTR_VALUES.EMPTY
     )
+
+    // Full-inventory knowledge subsumes the scoped cover probe — no second fetch.
+    await m.initCoverManifest()
+
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1)
+
+    const coverArrived = jest.fn()
+
+    m.onCoverManifest(coverArrived)
+
+    expect(coverArrived).toHaveBeenCalledTimes(1)
 
     globalThis.fetch = realFetch
   })

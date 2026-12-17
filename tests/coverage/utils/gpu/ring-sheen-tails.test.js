@@ -198,15 +198,31 @@ describe('ring-sheen mount', () => {
 
     mountResult = { canvas: null, widget, destroy: jest.fn() }
 
-    mount()
+    // The assertion is the frame(false) clock stop itself. A ResizeObserver's
+    // guaranteed initial delivery is unrelated environmental noise and may
+    // legitimately re-poke a dirty surface, so this case mounts without RO.
+    const ro = globalThis.ResizeObserver
 
-    await flush(80)
+    delete globalThis.ResizeObserver
 
-    const count = widget.frames.length
+    try {
+      mount()
 
-    await flush(60)
+      // The first rAF can still be in flight after one coarse flush. The
+      // clock only stops when frame() returns false on the second callback,
+      // so poll up to that state before freezing the count.
+      for (let i = 0; i < 10 && widget.frames.length < 2; i += 1) await flush(20)
 
-    expect(widget.frames.length).toBe(count)
+      expect(widget.frames.length).toBeGreaterThanOrEqual(2)
+
+      const count = widget.frames.length
+
+      await flush(60)
+
+      expect(widget.frames.length).toBe(count)
+    } finally {
+      globalThis.ResizeObserver = ro
+    }
   })
 
   test('refresh before the mount resolves is a no-op (resheet/poke guards)', () => {
@@ -248,13 +264,20 @@ describe('ring-sheen mount', () => {
 
     globalThis.requestAnimationFrame = (cb) => setTimeout(() => cb(performance.now()), 0)
 
-    mount()
+    try {
+      mount()
 
-    await flush(60)
+      // Parallel suites can delay the zero-ms fake rAF chain well past one
+      // coarse flush. The contract is only that the timestamped clock
+      // re-arms; poll for the second frame instead of baking in scheduler
+      // timing, and always restore the native rAF when an assertion fails.
+      for (let i = 0; i < 10 && widget.frames.length < 2; i += 1) await flush(20)
 
-    expect(widget.frames.length).toBeGreaterThan(1)
+      expect(widget.frames.length).toBeGreaterThan(1)
+    } finally {
+      globalThis.requestAnimationFrame = raf
+    }
 
-    globalThis.requestAnimationFrame = raf
     Object.defineProperty(document, 'hidden', { value: true, configurable: true })
 
     const s = sessions[0]
@@ -425,7 +448,9 @@ describe('ring-sheen mount', () => {
 
     s = mount()
 
-    await flush(80)
+    // Parallel workers can delay the async mount's first frame well past one
+    // coarse flush; only the eventual first frame can arm the refresh poke.
+    for (let i = 0; i < 10 && !poked; i += 1) await flush(20)
 
     expect(poked).toBe(true)
 

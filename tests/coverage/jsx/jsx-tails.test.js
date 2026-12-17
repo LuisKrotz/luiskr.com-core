@@ -4,7 +4,6 @@
  */
 import { h } from '@core/jsx.js'
 
-import '@website/components/feedback/CookieBanner.js'
 import '@website/components/home/ContactSection.js'
 import '@website/views/not-found/NotFound.js'
 import { HTML_TAGS } from '@core/tokens/elements/html.js'

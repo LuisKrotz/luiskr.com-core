@@ -103,6 +103,19 @@ export const creditTextFor = (credit: string, subject: string): string => {
 export const creditLicenseUrlFor = (credit: string): string | undefined =>
   MEDIA_CREDIT_SOURCES[credit]?.licenseUrl
 
+/**
+ * Resolves the structured creator for a credited third-party asset — the
+ * originating agency/collection as an Organization entity. Unmapped credits
+ * still become an Organization under their raw credit label so a new source
+ * never loses authorship while its licence mapping is being added.
+ * @param credit Raw registry credit string (e.g. 'NASA').
+ * @returns Schema.org Organization reference for the asset creator.
+ */
+export const creditCreatorFor = (credit: string): Record<string, unknown> => ({
+  '@type': 'Organization',
+  name: MEDIA_CREDIT_SOURCES[credit]?.source || credit,
+})
+
 /** Inputs for the shared media-provenance field bag. */
 export interface MediaProvenanceFields {
   /**
@@ -116,6 +129,9 @@ export interface MediaProvenanceFields {
   copyrightNotice?: string
   /** Structured credit line — owner name or `creditTextFor` output. */
   creditText?: string
+  /** Schema.org creator entity — the site owner for owned assets, the
+   *  originating agency/collection for credited third-party assets. */
+  creator?: Record<string, unknown>
 }
 
 /**
@@ -135,4 +151,5 @@ export const mediaProvenanceFields = (fields: MediaProvenanceFields): Record<str
     : {}),
   ...(fields.copyrightNotice ? { copyrightNotice: fields.copyrightNotice } : {}),
   ...(fields.creditText ? { creditText: fields.creditText } : {}),
+  ...(fields.creator ? { creator: fields.creator } : {}),
 })

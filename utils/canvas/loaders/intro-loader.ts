@@ -28,12 +28,12 @@ import { applyAnimationDesc } from '@core/utils/a11y/animation-desc.js'
 import { ANIMATION_IDS } from '@core/tokens/data/animation-ids.js'
 import store from '@core/store.js'
 
-/** Total boot animation budget (ms) — long enough for stages to read. */
-const _DURATION_MS = 1600
+/** Total boot animation budget (ms) — brief brand feedback, not a timed splash. */
+const _DURATION_MS = 800
 /** Post-100% hold before the veil lifts (ms). */
-const _HOLD_MS = 220
+const _HOLD_MS = 120
 /** Veil fade-to-remove delay — matches the SCSS exit transition. */
-const _FADE_MS = 450
+const _FADE_MS = 250
 
 /** Resolves the loader copy for the active locale, English as backstop. */
 function loaderCopy(): LoaderCopy {
@@ -89,8 +89,8 @@ export class IntroLoader {
 
     // The head script stamps window.lk_intro_t0 at HTML parse time so the
     // fixed-duration budget covers the whole boot — on slow engines the
-    // 1600ms is already spent by mount and the veil lifts ~immediately
-    // instead of holding a static page hostage for another ~2.3s.
+    // budget is already spent by mount and the veil lifts without another
+    // timed splash on top of the time the visitor already waited.
     const stamped = Number(
       (window as unknown as Record<string, unknown>)[CACHE_STORAGE_KEYS.INTRO_T0]
     )
@@ -232,6 +232,19 @@ export class IntroLoader {
   /** Steps percent + the localized stage line across the boot budget. */
   runAnimation(): void {
     const stages = this.copy.stages || []
+    // The stamped budget covers the whole boot, not just the adopted
+    // animation: when module loading already consumed it, lift the veil
+    // synchronously instead of queueing behind a first frame that the rest
+    // of shell hydration may still be starving.
+    const bootWasLate = performance.now() - this.startTime >= _DURATION_MS
+
+    if (bootWasLate) {
+      sessionStorage.setItem(CACHE_STORAGE_KEYS.INTRO_SHOWN, CHAR_STRINGS.ONE)
+
+      this.finish()
+
+      return
+    }
 
     const update = (now: number) => {
       const elapsed = now - this.startTime
@@ -268,8 +281,11 @@ export class IntroLoader {
     this.animId = framePool.request(update)
   }
 
-  /** Completes the loader: fades the overlay, retires it, calls onComplete. */
-  finish(): void {
+  /**
+   * Completes the loader: fades the overlay, retires it, calls onComplete.
+   * @param fadeMs fade-out window before the veil is parked offscreen.
+   */
+  finish(fadeMs = _FADE_MS): void {
     if (!this.container) return
 
     this.container.classList.add(LOADER_CLASSES.INTRO_LOADER_HIDDEN)
@@ -280,7 +296,7 @@ export class IntroLoader {
       this.container = null
 
       this.onComplete?.()
-    }, _FADE_MS)
+    }, fadeMs)
   }
 
   /** Releases the rAF handle and retires the overlay (kept connected so a

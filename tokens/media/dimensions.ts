@@ -55,6 +55,14 @@ export const IMAGE_DIMENSIONS = Object.freeze({
    * resolution a top rung carries, so the bytes are pure waste.
    */
   SMALL_BOX_PX: 768,
+  /**
+   * Downscale factor at which the already-painted q3 thumb is visually
+   * indistinguishable in its box: the CDN quality rungs keep the source's
+   * full pixel dimensions, so once the source is at least 2× the rendered
+   * device box on both axes, climbing compression quality buys no visible
+   * detail after browser downsampling and only multiplies transfer/decode.
+   */
+  DOWNSCALE_QUALITY_SKIP: 2,
 })
 
 /**

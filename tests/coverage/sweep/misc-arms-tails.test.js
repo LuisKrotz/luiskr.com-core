@@ -10,6 +10,7 @@ import store from '@core/store.js'
 import { MODAL_MUTATIONS } from '@core/tokens/events/mutations.js'
 import {
   MEDIA_CREDIT_SOURCES,
+  creditCreatorFor,
   creditLicenseUrlFor,
   creditTextFor,
   mediaProvenanceFields,
@@ -54,11 +55,25 @@ describe('media credits — registry arms', () => {
     expect(creditLicenseUrlFor('Private collection')).toBeUndefined()
   })
 
+  test('creditCreatorFor maps registered sources and falls back to the raw credit', () => {
+    const known = Object.keys(MEDIA_CREDIT_SOURCES)[0]
+
+    expect(creditCreatorFor(known)).toEqual({
+      '@type': 'Organization',
+      name: MEDIA_CREDIT_SOURCES[known].source,
+    })
+    expect(creditCreatorFor('Private collection')).toEqual({
+      '@type': 'Organization',
+      name: 'Private collection',
+    })
+  })
+
   test('mediaProvenanceFields emits the licence pair + notice + credit, omitting absent arms', () => {
     const full = mediaProvenanceFields({
       licenseUrl: 'https://terms.example/x',
       copyrightNotice: 'notice',
       creditText: 'credit',
+      creator: { '@type': 'Organization', name: 'Source' },
     })
 
     expect(full).toEqual({
@@ -66,6 +81,7 @@ describe('media credits — registry arms', () => {
       acquireLicensePage: 'https://terms.example/x',
       copyrightNotice: 'notice',
       creditText: 'credit',
+      creator: { '@type': 'Organization', name: 'Source' },
     })
 
     expect(mediaProvenanceFields({})).toEqual({})

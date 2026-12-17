@@ -3147,21 +3147,14 @@ export const printJobActive = (): boolean => printing
  * Installs the print hooks once: the native before/afterprint pair plus the
  * matchMedia('print') change channel — some engines skip the events but
  * always flip the media query, so both paths feed the same enter/exit.
- * The media manifest decides every print source, so its fetch kicks here
- * rather than waiting on the idle boot slot.
+ * Installing hooks must not fetch the multi-MB media inventory: the boot
+ * schedules that inventory after window load and the gated print path
+ * awaits it explicitly before upgrading sources.
  */
 export const initPrintSupport = (): void => {
   if (installed) return
 
   installed = true
-
-  // The manifest decides every print source — while it is in flight the
-  // rendered imgs still hold their svgPlaceholder srcs and the rung
-  // ladders don't exist, so a print landing inside that window retires
-  // every media surface outright. Boot defers the fetch to idle, which
-  // starves under the continuous rAF load this site keeps; kicking it
-  // here collapses the gap to one small JSON's network latency.
-  void initMediaManifest()
 
   const nativePrint = window.print?.bind(window)
 

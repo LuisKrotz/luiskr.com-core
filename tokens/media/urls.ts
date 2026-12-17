@@ -17,6 +17,8 @@ export const CDN_URLS = Object.freeze({
   FIREBASE_DB: 'https://luiskr-com.firebaseio.com',
   /** Build-time bucket key list — same-origin JSON, gates webp/webm <source> emission. */
   MEDIA_MANIFEST: '/meta/media-manifest.json',
+  /** Covers-only key list — tiny critical probe the cardstack can await before the full inventory. */
+  COVER_MEDIA_MANIFEST: '/meta/cover-manifest.json',
 })
 
 /**

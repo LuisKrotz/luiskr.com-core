@@ -25,8 +25,10 @@ describe('media manifest tails 2', () => {
     const m = await import('@core/utils/media/manifest.js')
 
     await m.initMediaManifest()
+    await m.initCoverManifest()
 
     expect(m.mediaManifestReady()).toBe(false)
+    expect(m.coverManifestReady()).toBe(false)
     expect(m.webpIfExists(CDN_IMG)).toBe(ATTR_VALUES.EMPTY)
 
     Object.defineProperty(globalThis, 'fetch', { value: realFetch, configurable: true })
@@ -41,12 +43,18 @@ describe('media manifest tails 2', () => {
 
     await m.initMediaManifest()
 
-    // Manifested (ready) but empty — every variant reads absent.
+    // Manifested (ready) but empty — every variant reads absent. The
+    // empty full inventory also subsumes the scoped cover probe.
     expect(m.mediaManifestReady()).toBe(true)
+    expect(m.coverManifestReady()).toBe(true)
     expect(m.webpIfExists(CDN_IMG)).toBe(ATTR_VALUES.EMPTY)
     expect(m.mediaKeyExists(CDN_IMG)).toBe(false)
     expect(m.webpIfExists(TEST_URLS.IMG)).toBe(ATTR_VALUES.EMPTY)
     expect(m.webmIfExists(TEST_URLS.IMG)).toBe(ATTR_VALUES.EMPTY)
+
+    await m.initCoverManifest()
+
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1)
 
     globalThis.fetch = realFetch
   })

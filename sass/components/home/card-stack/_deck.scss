@@ -650,11 +650,11 @@
       opacity: 0;
       transition: opacity 0.45s ease;
 
-      // Phones: no decode fade — the layer is always at full strength
-      // and simply paints the moment its src lands (the LQIP thumb
-      // under it still covers the unloaded state).
+      // Phones: no decode fade — opacity still waits for the loaded
+      // modifier so an empty/unprimed layer cannot paint broken-image
+      // chrome over the LQIP. The phone template marks its pre-resolved
+      // layer loaded up front, so the real frame still appears instantly.
       @media (max-width: 767px) {
-        opacity: 1;
         transition: none;
       }
 

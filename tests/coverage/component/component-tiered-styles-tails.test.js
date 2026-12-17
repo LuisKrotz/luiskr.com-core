@@ -12,6 +12,8 @@ import { BaseComponent } from '@core/Component.js'
 import { getDevLog, clearDevLog } from '@core/devlog.js'
 import { LOG_LEVELS } from '@core/tokens/data/log.js'
 import { WIDTH_CLASS_GATES } from '@core/tokens/layout/css-classes.js'
+import { WINDOW_EVENTS } from '@core/tokens/events/dom.js'
+import { STATE_STRINGS } from '@core/tokens/strings/state.js'
 import { TEST_TEXT } from '@tests/fixtures/test-constants.js'
 
 /** Fixture sheets — base/mobile/desktop tiers exercise the tier-merge arms. */
@@ -396,6 +398,38 @@ describe('Component ?tiers adoption tails', () => {
     expect(el.shadowRoot.adoptedStyleSheets.length).toBe(3)
 
     el.remove()
+  })
+
+  test('a loading document waits for window load before fetching the print tier', async () => {
+    const readyState = Object.getOwnPropertyDescriptor(document, 'readyState')
+
+    Object.defineProperty(document, 'readyState', {
+      configurable: true,
+      get: () => STATE_STRINGS.LOADING,
+    })
+
+    try {
+      const el = document.createElement(TAG)
+
+      el._componentStyles = {
+        base: BASE_CSS,
+        tiers: {},
+        print: () => Promise.resolve(PRINT_CSS),
+      }
+      document.body.appendChild(el)
+      await flush()
+
+      expect(el._printText).toBe('')
+
+      window.dispatchEvent(new window.Event(WINDOW_EVENTS.LOAD))
+      await flush()
+
+      expect(el._printText).toBe(PRINT_CSS)
+      el.remove()
+    } finally {
+      if (readyState) Object.defineProperty(document, 'readyState', readyState)
+      else delete document.readyState
+    }
   })
 
   test('a missing print key never schedules; empty print css adopts nothing', async () => {

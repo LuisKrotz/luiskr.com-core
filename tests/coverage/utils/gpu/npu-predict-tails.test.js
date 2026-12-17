@@ -4,8 +4,6 @@
  */
 import _store from '@core/store.js'
 
-import '@website/components/feedback/CookieBanner.js'
-
 import { npuPredict } from '@core/utils/gpu/npu-predict.js'
 import { gpuAccel } from '@core/utils/gpu/gpu-accel.js'
 import { resetMlEngine } from '@core/utils/ml/ort-engine.js'

@@ -7,7 +7,6 @@ import { h } from '@core/jsx.js'
 
 import { isScrolling, noteScrollActivity, onScrollStop } from '@core/utils/motion/scroll-state.js'
 
-import '@website/components/feedback/CookieBanner.js'
 import '@website/components/home/ContactSection.js'
 import '@website/views/not-found/NotFound.js'
 import { TYPE_STRINGS } from '@core/tokens/strings/types.js'

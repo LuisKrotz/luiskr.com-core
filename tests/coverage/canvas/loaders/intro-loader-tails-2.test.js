@@ -6,7 +6,6 @@ import { jest } from '@jest/globals'
 
 import { IntroLoader } from '@core/utils/canvas/loaders/intro-loader.js'
 
-import '@website/components/feedback/CookieBanner.js'
 import '@website/components/home/ContactSection.js'
 import '@website/views/not-found/NotFound.js'
 

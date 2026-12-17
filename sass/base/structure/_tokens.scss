@@ -405,15 +405,9 @@
   --z-overlay: #{$z-overlay};
   --z-hud: #{$z-hud};
   --z-modal: #{$z-modal};
-  --z-cookies: #{$z-cookies};
   --z-nav: #{$z-nav};
   --z-top: #{$z-top};
   --z-print-veil: #{$z-print-veil};
-
-  // Consent-banner live height — CookieBanner writes the real px value on
-  // documentElement while visible and removes it when dismissed; the 0px
-  // default keeps `main` unpadded when no banner is up.
-  --cookie-banner-h: 0px;
 
   // Print geometry — only read inside @media print. The page margin is a
   // physical unit in traditional book ratio — top margin tightest, side

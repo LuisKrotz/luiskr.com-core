@@ -232,7 +232,7 @@ describe('schema generators', () => {
     expect(webPage.breadcrumb).toBeUndefined()
   })
 
-  test('generateProjectSchema composes route graph + Article + ItemList + videos', () => {
+  test('generateProjectSchema composes route graph + Article + ItemList without parent videos', () => {
     const project = {
       title: TEST_TEXT.HEADING,
       folder: 'melissa/',
@@ -256,7 +256,7 @@ describe('schema generators', () => {
     expect(types).toContain('BreadcrumbList')
     expect(types).toContain(SCHEMA_STRINGS.SCHEMA_ARTICLE_TYPE)
     expect(types).toContain('ItemList')
-    expect(types.filter((t) => t === 'VideoObject')).toHaveLength(2) // cover + section
+    expect(types).not.toContain('VideoObject')
 
     const list = graph.find((e) => e['@type'] === 'ItemList')
     const base = `${NET_STRINGS.SITE_URL}${ROUTE_PATHS.PORTFOLIO}${TEST_PROJECTS.CICB}`
@@ -333,6 +333,21 @@ describe('schema generators', () => {
     expect(missGraph.find((e) => e['@type'] === 'ImageObject')).toBeUndefined()
   })
 
+  test('generateProjectSchema gives media-only watch pages a fallback description', () => {
+    const project = {
+      title: TEST_TEXT.HEADING,
+      folder: 'p/',
+      sections: [[{ src: 'vid-one', label: 'Vid One', isVideo: true }]],
+    }
+
+    const graph = generateProjectSchema(project, TEST_PROJECTS.CICB, 'en', 'vid-one')
+    const webPage = graph.find((e) => e['@type'] === 'WebPage')
+    const video = graph.find((e) => e['@type'] === 'VideoObject')
+
+    expect(webPage.description).toContain('Case study')
+    expect(video.description).toBe(webPage.description)
+  })
+
   test('generateProjectSchema on a deep link declares only its own VideoObject', () => {
     const project = {
       title: TEST_TEXT.HEADING,
@@ -361,10 +376,11 @@ describe('schema generators', () => {
 
     expect(imgGraph.filter((e) => e['@type'] === 'VideoObject')).toHaveLength(0)
 
-    // The bare project route still declares every video as before.
+    // The bare project route is a mixed-media case study, not a watch
+    // page, so neither cover nor section clips declare VideoObjects there.
     const fullGraph = generateProjectSchema(project, TEST_PROJECTS.CICB, 'en')
 
-    expect(fullGraph.filter((e) => e['@type'] === 'VideoObject')).toHaveLength(3)
+    expect(fullGraph.filter((e) => e['@type'] === 'VideoObject')).toHaveLength(0)
   })
 
   test('generateProjectSchema tolerates sparse projects — no title/folder/cover, unlabeled media', () => {
@@ -386,8 +402,7 @@ describe('schema generators', () => {
       `${NET_STRINGS.SITE_URL}${SCHEMA_STRINGS.SCHEMA_SHARE_IMAGE}`
     )
     expect(graph.find((e) => e['@type'] === 'ItemList')).toBeUndefined()
-    // Video without text sections → authored fallback description.
-    expect(graph.find((e) => e['@type'] === 'VideoObject').description).toContain('Showcase video')
+    expect(graph.find((e) => e['@type'] === 'VideoObject')).toBeUndefined()
     expect(article.description).toContain('Case study')
   })
 

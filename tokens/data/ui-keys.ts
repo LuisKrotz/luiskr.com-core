@@ -61,18 +61,6 @@ export const NAV_UI_KEYS = Object.freeze({
 })
 
 /**
- * Frozen cookie ui key map — sole declaration site for these tokens; consumers read members
- * and never re-declare the strings (zero-hardcoding rules 4–5). Object.freeze makes the
- * token contract immutable at runtime.
- */
-export const COOKIE_UI_KEYS = Object.freeze({
-  COOKIES_ACCEPT: 'cookies.accept',
-  COOKIES_REFUSE: 'cookies.refuse',
-  COOKIES_MESSAGE: 'cookies.message',
-  COOKIES_REGION: 'cookies.region',
-})
-
-/**
  * Frozen pref ui key map — sole declaration site for these tokens; consumers read members
  * and never re-declare the strings (zero-hardcoding rules 4–5). Object.freeze makes the
  * token contract immutable at runtime.

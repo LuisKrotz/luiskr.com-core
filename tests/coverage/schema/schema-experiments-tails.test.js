@@ -211,6 +211,21 @@ describe('experiment schema builders', () => {
     expect(withoutPoster.some((entity) => entity['@type'] === 'VideoObject')).toBe(false)
   })
 
+  test('star body graph emits the dossier acquisition date as video uploadDate', () => {
+    const graph = generateStarBodySchema({
+      url: `${URL_B}/earth`,
+      indexUrl: URL_B,
+      indexName: 'Star Field',
+      name: 'Earth',
+      mediaUploadDate: '2024-01-02',
+      media: { videos: [{ src: TEST_URLS.VIDEO, poster: TEST_URLS.IMG }] },
+    })
+
+    const video = graph.find((entity) => entity['@type'] === 'VideoObject')
+
+    expect(video.uploadDate).toBe('2024-01-02')
+  })
+
   test('credited dossier media resolves the source licence provenance', () => {
     const credit = Object.keys(MEDIA_CREDIT_SOURCES)[0]
 
@@ -230,18 +245,18 @@ describe('experiment schema builders', () => {
     const page = graph.find((entity) => entity['@type'] === 'WebPage')
 
     // Third-party assets point at the SOURCE's terms page — the site's
-    // MPL license never covers NASA/ESA imagery — and carry no creator
-    // ref back to the site person.
+    // MPL license never covers NASA/ESA imagery — and credit their
+    // originating organization instead of the site person.
     expect(image.license).toBe(MEDIA_CREDIT_SOURCES[credit].licenseUrl)
     expect(image.acquireLicensePage).toBe(MEDIA_CREDIT_SOURCES[credit].licenseUrl)
     expect(image.copyrightNotice).toBe(credit)
     expect(image.creditText).toContain('Source:')
-    expect(image.creator).toBeUndefined()
+    expect(image.creator.name).toBe(MEDIA_CREDIT_SOURCES[credit].source)
 
     // The WebPage's representative image carries the same provenance.
     expect(page.primaryImageOfPage.license).toBe(MEDIA_CREDIT_SOURCES[credit].licenseUrl)
     expect(page.primaryImageOfPage.copyrightNotice).toBe(credit)
-    expect(page.primaryImageOfPage.creator).toBeUndefined()
+    expect(page.primaryImageOfPage.creator.name).toBe(MEDIA_CREDIT_SOURCES[credit].source)
   })
 
   test('uncredited dossier media falls back to the site-owned provenance', () => {
