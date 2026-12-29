@@ -38,21 +38,10 @@
     // Side-by-side tiers — the deck claims the right column from 1024
     // landscape up (unqualified ≥1280 like pickTier's fan gate, plus the
     // tablet-landscape band where the pile shares the split); below that
-    // the one-column grid keeps it full-width and centred.
+    // the one-column grid keeps it full-width and centred, strictly
+    // inside %MAXAREA so edges align pixel-perfect with the grid.
     @media (min-width: 1280px), (min-width: 1024px) and (orientation: landscape) {
       grid-column: 2;
-    }
-
-    // Desktop GL fan (≥1280) — the deck overhangs its column by 10%
-    // per side so the front card can run ~45% wider than the column
-    // while the fan's marching slivers still fit inside the box: the
-    // reference's front card fills ~35% of the viewport and the side
-    // cards keep reaching toward the screen edges. The bleed lands in
-    // the grid gap and the section's right gutter (overflow-x: clip
-    // only bites at the section edge itself).
-    @media (min-width: 1280px) and (orientation: landscape) {
-      width: 120%;
-      margin-inline: -10%;
     }
 
     &--dragging {
@@ -171,7 +160,7 @@
     // display throws the deepest pooled shadow of the set.
     &--active {
       background: color-mix(in srgb, var(--color-white-raw) 9%, var(--bg-dark));
-      border-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-white-raw) 25%);
+      border-color: color-mix(in srgb, var(--color-white-raw) 24%, transparent);
       box-shadow: var(--shadow-card-stack-featured);
 
       // Mobile GPU budget: the featured stack shadow's deep blur
@@ -201,7 +190,7 @@
     &::before {
       content: '';
       position: absolute;
-      inset: 0;
+      inset: calc(var(--space-hairline) * -1);
       border-radius: inherit;
       padding: var(--space-hairline);
       background: linear-gradient(
@@ -263,16 +252,11 @@
       }
     }
 
-    // Landscape bands ≥1024 — the image-only card chrome: the inset
-    // padded frame around the cover plane (the ≥1280 text column owns
-    // the copy on the fan tiers, and the 1024–1279 pile carries no copy
-    // at all; every band below keeps the entire-card in-card copy like
-    // mobile). The bezel is the reference's display frame — kept at the
-    // xl rung: wide enough to read as a device edge, thin enough not to
-    // swallow the cover plane.
-    @media (min-width: 1024px) and (orientation: landscape) {
-      padding: var(--space-xl);
-      border-radius: var(--radius-xl);
+    // Landscape bands ≥1024 — thin display bezel capped at ≤4px even
+    // when the front card scales up by FRONT_SCALE (3px × 1.18 ≈ 3.54px).
+    @media (min-width: 1280px), (min-width: 1024px) and (orientation: landscape) {
+      padding: var(--space-xs);
+      border-radius: var(--radius-lg);
     }
   }
 
@@ -307,11 +291,7 @@
       ry: var(--radius-lg);
       fill: none;
       stroke-linecap: round;
-
-      @media (min-width: 1024px) and (orientation: landscape) {
-        rx: var(--radius-xl);
-        ry: var(--radius-xl);
-      }
+      vector-effect: non-scaling-stroke;
     }
 
     &-arc {
@@ -323,10 +303,10 @@
 
     &-glow {
       stroke: var(--color-accent);
-      stroke-width: var(--space-xs);
+      stroke-width: var(--space-hairline);
       stroke-dasharray: 100;
       stroke-dashoffset: 100;
-      opacity: 0.28;
+      opacity: 0.2;
 
       @include gpu-budget {
         display: none;
@@ -335,7 +315,7 @@
 
     &-crest {
       stroke: color-mix(in srgb, var(--color-accent) 45%, var(--color-white-raw));
-      stroke-width: var(--space-2xs);
+      stroke-width: var(--space-hairline);
       stroke-dasharray: 2 98;
       stroke-dashoffset: 100;
       opacity: 0;
@@ -401,20 +381,14 @@
       flex-direction: row;
     }
 
-    @media (min-width: 1024px) and (orientation: landscape) {
+    @media (min-width: 1280px), (min-width: 1024px) and (orientation: landscape) {
       display: block;
       // The padded frame makes the card's min-height floor larger than
       // the link's 100% (the inner box the padding leaves) — inheriting
       // it here would stretch the absolute media past the card's own
       // bottom border, so the image appears to overflow the frame.
       min-height: 0;
-    }
-
-    // Fan tiers (pickTier fans at ≥1280 in either orientation) — the
-    // padded frame's inner box wants the tighter radius so the bezel
-    // ring reads as a frame, not edge-to-edge.
-    @media (min-width: 1280px) {
-      border-radius: var(--radius-md);
+      border-radius: calc(var(--radius-lg) - var(--space-xs));
     }
   }
 
@@ -425,7 +399,7 @@
   &-card-media {
     position: relative;
     flex: 0 0 auto;
-    aspect-ratio: 16 / 9;
+    aspect-ratio: 3 / 2;
     overflow: hidden;
 
     // 768–1023 landscape — left column of the wide card; stretches to
@@ -500,11 +474,8 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: var(--space-sm);
-    // Wider side gutters — the copy used to sit a hairline from the
-    // card's dark edges; space-xl airs the text measure on the stacked
-    // layouts (mobile + tablet).
-    padding: 0 var(--space-xl) var(--space-xl);
+    gap: var(--space-md);
+    padding: var(--space-lg);
     // Padding rides the transition: the 768-landscape breakpoint flips
     // this column's geometry (seam-straddle → flush side column) and an
     // untransitioned snap reads as a positioning bug on a slow
@@ -515,6 +486,10 @@
       opacity 0.3s ease,
       visibility 0.3s ease,
       padding 0.3s ease;
+
+    @include layout-414() {
+      padding: var(--space-xl);
+    }
 
     // 768–1023 landscape — right column of the wide card (the cover's
     // 58% share leaves this the remainder); it needs its own top
@@ -542,14 +517,18 @@
     letter-spacing: var(--space-2xs);
     line-height: 1.12;
     color: var(--color-white-raw);
-    margin: var(--space-md) 0 0;
-    font-size: calc(var(--space-xl) + var(--space-sm));
+    margin: 0;
+    font-size: var(--space-xl);
     // Breakpoint geometry eases instead of snapping — the top margin
     // and the font rung both flip at 768 landscape, and a hard snap
     // there reads as the title "breaking".
     transition:
       margin-top 0.3s ease,
       font-size 0.3s ease;
+
+    @include layout-414() {
+      font-size: calc(var(--space-xl) + var(--space-xs));
+    }
 
     // 768–1023 landscape — the cover is the card's left column, so the
     // title sits flush in the right copy column instead, one rung
@@ -605,7 +584,7 @@
     font-weight: calc(400 + var(--fw-lift));
     // The narrowest phones run one step smaller — the card's ~212px
     // text measure already wraps the long CMS copy to many lines.
-    font-size: var(--space-lg);
+    font-size: calc(var(--space-lg) + var(--space-3xs));
     line-height: 1.5;
 
     // Tablets and up run only a half-step larger — the longer text
@@ -631,9 +610,10 @@
     @extend %LK_LINK;
 
     margin-top: auto;
+    padding-top: var(--space-sm);
     font-family: var(--font-ui);
     font-weight: calc(500 + var(--fw-lift));
-    font-size: calc(var(--space-lg) + var(--space-2xs));
+    font-size: var(--space-lg);
     letter-spacing: var(--space-2xs);
     text-transform: uppercase;
     color: var(--color-white-raw);

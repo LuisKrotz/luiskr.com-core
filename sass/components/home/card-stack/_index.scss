@@ -108,43 +108,75 @@
     }
   }
 
-  // Liquid fill — the close button floods from below on hover: a
-  // bottom-anchored fill layer rises to cover the circle while the glyph
-  // inverts onto it. transform-only so the swell stays on the
-  // compositor; the 150% width lets the rise read as a curved meniscus
-  // instead of a flat line.
+  // Shared close button contract — hosts the CloseButtonWebGL liquid-fill
+  // canvas, falling back to the rotating CSS pseudo-X strokes whenever
+  // the canvas is absent or marked .is-fallback.
   &-index-close {
-    &::before {
-      content: '';
+    background: var(--border-color-on-dark);
+    transition:
+      background-color 0.2s ease,
+      transform 0.3s $ease-out;
+
+    &-canvas {
       position: absolute;
-      left: 50%;
-      top: 100%;
-      width: 150%;
-      aspect-ratio: 1;
+      inset: 0;
+      width: 100%;
+      height: 100%;
       border-radius: var(--radius-round);
-      background: var(--color-accent);
-      transform: translate(-50%, 0);
-      transition: transform 0.45s $ease-out;
-      transition: transform 0.45s $ease-spring;
+      display: block;
+      pointer-events: none;
+
+      &.is-fallback {
+        opacity: 0;
+        pointer-events: none;
+      }
     }
 
-    > * {
-      position: relative;
-      z-index: 1;
-    }
+    &:not(:has(.#{$_B_CARD_STACK}-index-close-canvas)),
+    &:has(.#{$_B_CARD_STACK}-index-close-canvas.is-fallback) {
+      &::before,
+      &::after {
+        content: '';
+        position: absolute;
+        width: var(--space-lg);
+        height: calc(var(--space-hairline) + var(--space-hairline));
+        background: var(--text-muted-on-dark);
+        border-radius: var(--radius-round);
+        transition: transform 0.3s $ease-out;
+      }
 
-    &:hover::before,
-    &:focus-visible::before {
-      transform: translate(-50%, -55%);
-    }
+      &::before {
+        transform: rotate(45deg);
+      }
 
-    &:hover,
-    &:focus-visible {
-      color: var(--bg-dark);
+      &::after {
+        transform: rotate(-45deg);
+      }
+
+      :host-context(html.high-contrast) &::before,
+      :host-context(html.high-contrast) &::after {
+        background: var(--color-white-raw);
+      }
+
+      &:hover,
+      &:focus-visible {
+        background: var(--border-color-hover, var(--border-color-on-dark));
+
+        &::before {
+          transform: rotate(135deg);
+        }
+
+        &::after {
+          transform: rotate(45deg);
+        }
+      }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      &::before {
+      transition: none;
+
+      &::before,
+      &::after {
         transition: none;
       }
     }

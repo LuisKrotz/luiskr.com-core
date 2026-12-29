@@ -11,7 +11,6 @@ import {
 } from '@core/utils/media.js'
 
 import { TEST_URLS } from '@tests/fixtures/test-constants.js'
-import '@website/components/feedback/CookieBanner.js'
 import '@website/components/home/ContactSection.js'
 import '@website/views/not-found/NotFound.js'
 import { TYPE_STRINGS } from '@core/tokens/strings/types.js'

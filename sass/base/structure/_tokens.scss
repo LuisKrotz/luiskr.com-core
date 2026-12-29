@@ -336,11 +336,9 @@
   // the key-lit field (the featured front display throws a long pooled
   // shadow beneath itself like the reference mock).
   --shadow-card-stack:
-    0 0 0 0.0625rem color-mix(in srgb, var(--field-ink) 10%, transparent),
     0 0.75rem 1.5rem color-mix(in srgb, var(--field-ink) 17%, transparent),
     0 1.75rem 3.75rem color-mix(in srgb, var(--field-ink) 16%, transparent);
   --shadow-card-stack-featured:
-    0 0 0 0.0625rem color-mix(in srgb, var(--field-ink) 16%, transparent),
     0 1.25rem 2.5rem color-mix(in srgb, var(--field-ink) 26%, transparent),
     0 2.75rem 5.5rem color-mix(in srgb, var(--field-ink) 20%, transparent);
 
@@ -405,15 +403,9 @@
   --z-overlay: #{$z-overlay};
   --z-hud: #{$z-hud};
   --z-modal: #{$z-modal};
-  --z-cookies: #{$z-cookies};
   --z-nav: #{$z-nav};
   --z-top: #{$z-top};
   --z-print-veil: #{$z-print-veil};
-
-  // Consent-banner live height — CookieBanner writes the real px value on
-  // documentElement while visible and removes it when dismissed; the 0px
-  // default keeps `main` unpadded when no banner is up.
-  --cookie-banner-h: 0px;
 
   // Print geometry — only read inside @media print. The page margin is a
   // physical unit in traditional book ratio — top margin tightest, side

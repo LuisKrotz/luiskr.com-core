@@ -38,20 +38,22 @@
   }
 
   &-title {
+    @extend %MAXAREA;
     @extend %TTL_BASE;
     @extend %TTL_LG;
-    @extend %TTL_BASE;
     @extend %TTL_SPECIAL;
 
-    padding: var(--space-4xl) var(--space-xl) var(--space-2xl);
+    padding-top: var(--space-4xl);
+    padding-bottom: var(--space-2xl);
     text-align: center;
 
     @include layout-1024() {
-      padding: var(--space-4xl) 0 var(--space-3xl);
+      padding-bottom: var(--space-3xl);
     }
 
     @include layout-1920() {
-      padding: var(--space-5xl);
+      padding-top: var(--space-5xl);
+      padding-bottom: var(--space-3xl);
     }
 
     // Marquee modifier (project view only): the title becomes an
@@ -62,8 +64,6 @@
     // the "bigger than max-width" bug). Engines without the property
     // keep the border-box clip, the old full-bleed look.
     &--marquee {
-      @extend %MAXAREA;
-
       font-family: var(--font-ui);
       font-weight: calc(500 + var(--fw-lift));
 
@@ -172,6 +172,7 @@
   }
 
   &-main {
+    @extend %MAXAREA;
     @extend %SKEL_DARK_SURFACE;
 
     display: flex;
@@ -179,7 +180,9 @@
     justify-content: center;
     // No max-height/overflow here — the section must not clip its own padding.
     // The 70vh constraint lives inside the media-figure Shadow DOM (figure element).
-    padding: var(--space-2xl) var(--space-xl);
+    // Vertical padding only — horizontal edges stay locked to %MAXAREA's --grid-gutter.
+    padding-top: var(--space-2xl);
+    padding-bottom: var(--space-2xl);
     box-sizing: border-box;
     background-color: var(--bg-secondary);
     // Skip layout/paint while off-screen — the media figure is the page's
@@ -190,15 +193,18 @@
     contain-intrinsic-size: auto 70vh;
 
     @include layout-768() {
-      padding: var(--space-3xl) var(--space-3xl);
+      padding-top: var(--space-3xl);
+      padding-bottom: var(--space-3xl);
     }
 
     @include layout-1024() {
-      padding: var(--space-4xl) var(--space-5xl);
+      padding-top: var(--space-4xl);
+      padding-bottom: var(--space-4xl);
     }
 
     @include layout-1920() {
-      padding: var(--space-5xl) var(--space-6xl);
+      padding-top: var(--space-5xl);
+      padding-bottom: var(--space-5xl);
     }
 
     figure {
@@ -310,19 +316,21 @@
     contain-intrinsic-size: auto 60vh;
 
     @include layout-768() {
-      // 1 col indent per side on 8-col grid (1/8 = 12.5%)
+      // Exact 1-col indent per side on the 8-col grid (matches _grid-overlay.scss).
       padding-top: var(--space-4xl);
       padding-bottom: var(--space-3xl);
-      padding-left: 12.5%;
-      padding-right: 12.5%;
+      padding-inline: calc(
+        var(--grid-gutter) + (100% - var(--grid-gutter) * 2 + var(--space-md)) / 8
+      );
     }
 
     @include layout-1024() {
-      // 3 cols indent per side on 12-col grid (3/12 = 25%) → content in cols 4–9
+      // Exact 3-col indent per side on the 12-col grid (cols 4–9, matches _grid-overlay.scss).
       padding-top: var(--space-4xl);
       padding-bottom: var(--space-3xl);
-      padding-left: 25%;
-      padding-right: 25%;
+      padding-inline: calc(
+        var(--grid-gutter) + (100% - var(--grid-gutter) * 2 + var(--space-md)) / 4
+      );
     }
 
     @include layout-1920() {

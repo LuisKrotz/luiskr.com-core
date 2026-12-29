@@ -51,11 +51,11 @@
     min-height: 100svh;
   }
   box-sizing: border-box;
-  padding-top: var(--space-3xl);
-  // The foot controls lift clear of the OS bottom-gesture area — space-2xl
+  padding-top: calc(var(--space-3xl) + var(--space-lg));
+  // The foot controls lift clear of the OS bottom-gesture area — space-xl
   // pad plus the device safe-area inset (iOS home bar / Android gesture
   // strip), matching the site-toast clearance contract.
-  padding-bottom: calc(var(--space-2xl) + env(safe-area-inset-bottom));
+  padding-bottom: calc(var(--space-xl) + env(safe-area-inset-bottom));
   // The stage's static wash: the cyan filament under the key light's
   // counter-shade (the deep-left + floor penumbra the reference's
   // right-side key throws into relief). The key light itself lives on
@@ -113,15 +113,12 @@
     align-items: center;
     column-gap: var(--space-lg);
     row-gap: var(--space-md);
-    // The stacked layouts' title↔deck separator — deliberately generous
-    // so the "SELECTED WORK" heading never crowds the card pile even
-    // when the section then runs taller than the viewport.
-    margin-bottom: var(--space-3xl);
+    // Balanced title↔deck separator on stacked mobile/tablet layouts.
+    margin-bottom: var(--space-lg);
 
-    // Landscape bands compress it back — the short viewport budget is
-    // tighter than the separation brief.
+    // Landscape bands tighten it further for the shorter viewport height.
     @media (min-width: 768px) and (orientation: landscape) {
-      margin-bottom: var(--space-xl);
+      margin-bottom: var(--space-lg);
     }
   }
 
@@ -131,7 +128,6 @@
     font-family: var(--font-primary);
     font-weight: calc(100 + var(--fw-lift));
     text-transform: uppercase;
-    line-height: 1.05;
     color: var(--text-primary);
     margin: 0;
     // Stepped heading — the %TTL_XL ramp scaled to the reference's
@@ -142,21 +138,9 @@
     // ~12 caps) needs in its column — the cap is the column track, not
     // the viewport. Tracking is tight like the mock's caps instead of
     // the old letterspaced spread.
-    font-size: to-rem($space-xl + $space-xs);
+    font-size: calc(var(--space-xl) + var(--space-sm));
+    line-height: 1.08;
     letter-spacing: var(--space-2xs);
-
-    // Phone legibility — the stacked pile bleeds up-left into the
-    // header band, and weight-100 glyphs over busy card art wash out.
-    // The knockout halo is --bg-primary, not black: a dark shadow only
-    // deepens already-dark strokes, while a light one cuts the art away
-    // around each glyph like a sticker edge. Two stacked radii build a
-    // dense near-opaque core that feathers out.
-    @media (max-width: 767px) {
-      text-shadow:
-        0 0 var(--space-sm) var(--bg-primary),
-        0 0 calc(var(--space-sm) * 2) var(--bg-primary),
-        0 0 calc(var(--space-sm) * 3) var(--bg-primary);
-    }
 
     @include layout-768() {
       letter-spacing: to-rem($space-xs);
@@ -209,15 +193,9 @@
       border-color 0.25s ease,
       background-color 0.25s ease;
 
-    // Phone — the pile's up-left bleed slides under the pill too:
-    // the same --bg-primary knockout halo as the title plus a
-    // near-solid ground, so the control stays readable (and reads on
-    // top of the cards, not behind them).
+    // Compact harmonious pill on phones.
     @media (max-width: 767px) {
-      text-shadow:
-        0 0 var(--space-sm) var(--bg-primary),
-        0 0 calc(var(--space-sm) * 2) var(--bg-primary);
-      background: color-mix(in srgb, var(--bg-primary) 80%, transparent);
+      padding: var(--space-sm) var(--space-lg);
     }
 
     &:hover,
@@ -254,20 +232,21 @@
   }
 
   // Small desktop (13" laptops) — the text column locks to ~377px so the
-  // coverflow gets the constrained remainder.
+  // coverflow gets the constrained remainder. Top pad matches 1024px so
+  // short laptop viewports (1366×650) stay cleanly inside 100dvh.
   @media (min-width: 1280px) {
     grid-template-columns: var(--space-7xl) minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr) auto;
     column-gap: var(--space-3xl);
-    padding-top: var(--space-4xl);
-    padding-bottom: var(--space-2xl);
+    padding-top: calc(var(--space-3xl) + var(--space-lg));
+    padding-bottom: var(--space-xl);
   }
 
   // Standard desktop — the mock's 30/70 split (the %MAXAREA 1440 gutter
   // already supplies the generous left margin).
   @media (min-width: 1440px) and (orientation: landscape) {
     grid-template-columns: 30% minmax(0, 1fr);
-    column-gap: var(--space-4xl);
+    column-gap: var(--space-3xl);
   }
 
   // Full HD — the text column caps near 450px (longer measure would tire

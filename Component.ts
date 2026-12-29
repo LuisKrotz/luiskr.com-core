@@ -31,8 +31,10 @@ import { PREFETCH_CONFIG } from '@core/tokens/motion/prefetch.js'
 import type { WidthClass } from '@core/tokens/layout/css-classes.js'
 import {
   currentWidthClass,
+  getCachedTier,
   isTieredStyles,
   resolveTierKey,
+  setCachedTier,
   watchWidthClassGrow,
   type TierLoader,
   type TieredStyles,
@@ -107,6 +109,17 @@ export class BaseComponent extends HTMLElement {
 
   /** Tier key whose lazy import is in flight — dedupes concurrent loads. */
   private _tierPending: WidthClass | undefined
+
+  /** Pending initial width-tier load promise — lets view transitions wait before revealing. */
+  private _tierPromise: Promise<void> | null = null
+
+  /**
+   * Resolves once the component's initial `?tiers` width stylesheet has
+   * finished loading (or null when already adopted/cached or untiered).
+   */
+  get tierReady(): Promise<void> | null {
+    return this._tierPromise
+  }
 
   /**
    * The adopted cumulative tier sheet (constructable path) — spliced in
@@ -263,6 +276,8 @@ export class BaseComponent extends HTMLElement {
       this._tierGrowOff = null
     }
 
+    this._tierPromise = null
+
     this.onDestroy()
   }
 
@@ -408,16 +423,7 @@ export class BaseComponent extends HTMLElement {
     this._tierSheet = null
     this._tierKey = undefined
     this._tierPending = undefined
-
-    if (tiered) {
-      this._adoptWidthTier(currentWidthClass(), tiered)
-
-      if (!this._tierGrowOff) {
-        this._tierGrowOff = watchWidthClassGrow((cls) => this._adoptWidthTier(cls, tiered))
-      }
-
-      this._adoptPrintTier(tiered)
-    }
+    this._tierPromise = null
 
     const existingContent = sr.querySelector(COMMON_SELECTORS.DATA_CONTENT)
 
@@ -432,6 +438,16 @@ export class BaseComponent extends HTMLElement {
       sr.appendChild(this._contentNode)
     }
 
+    if (tiered) {
+      this._adoptWidthTier(currentWidthClass(), tiered)
+
+      if (!this._tierGrowOff) {
+        this._tierGrowOff = watchWidthClassGrow((cls) => this._adoptWidthTier(cls, tiered))
+      }
+
+      this._adoptPrintTier(tiered)
+    }
+
     // Render content on mount/re-mount (supports DOM nodes/JSX and HTML strings).
     this._applyRenderOutput(this.render())
   }
@@ -443,6 +459,9 @@ export class BaseComponent extends HTMLElement {
    * upward crossings; a newer pending load never blocks an already-
    * resolving narrower tier (cumulative sheets are nested supersets, so
    * adopting mobile→desktop in any arrival order stays correct).
+   * Cached tiers adopt synchronously; cache misses hide `_contentNode`
+   * via `data-tier-pending` on initial mount so wider viewports never
+   * flash mobile base rules before their tier arrives.
    * @param cls viewport width class to cover.
    * @param tiered the component's `?tiers` module.
    */
@@ -451,27 +470,61 @@ export class BaseComponent extends HTMLElement {
 
     if (!key || key === this._tierKey || key === this._tierPending) return
 
+    const cached = getCachedTier(tiered, key)
+
+    if (cached !== undefined) {
+      this._adoptTierText(cached)
+      this._tierKey = key
+      this._contentNode?.removeAttribute(DATA_ATTRS.DATA_TIER_PENDING)
+      this._tierPromise = null
+
+      return
+    }
+
+    const isInitial = !this._tierKey
+
     this._tierPending = key
 
+    if (isInitial) {
+      this._contentNode?.setAttribute(DATA_ATTRS.DATA_TIER_PENDING, CHAR_STRINGS.EMPTY)
+    }
+
     // resolveTierKey only returns keys whose loader is defined.
-    ;(tiered.tiers[key] as TierLoader)()
+    const load = (tiered.tiers[key] as TierLoader)()
       .then((mod) => {
-        if (this._tierPending === key) this._tierPending = undefined
-
-        if (!this._isMounted || this._tierKey === key) return
-
-        this._adoptTierText(
+        const css =
           typeof mod === TYPE_STRINGS.STRING
             ? (mod as string)
             : (mod as { default: string }).default
-        )
-        this._tierKey = key
+
+        setCachedTier(tiered, key, css)
+
+        if (this._tierPending === key) this._tierPending = undefined
+
+        if (this._isMounted && this._tierKey !== key) {
+          this._adoptTierText(css)
+          this._tierKey = key
+        }
+
+        if (!this._tierPending) {
+          this._contentNode?.removeAttribute(DATA_ATTRS.DATA_TIER_PENDING)
+          this._tierPromise = null
+        }
       })
       .catch((err: unknown) => {
         if (this._tierPending === key) this._tierPending = undefined
 
         devWarn('[component] media-tier stylesheet load failed', err)
+
+        if (!this._tierPending) {
+          this._contentNode?.removeAttribute(DATA_ATTRS.DATA_TIER_PENDING)
+          this._tierPromise = null
+        }
       })
+
+    if (isInitial) {
+      this._tierPromise = load
+    }
   }
 
   /**

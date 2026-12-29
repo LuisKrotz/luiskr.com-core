@@ -3,10 +3,9 @@
  * @description Split from coverage-tails-4.test.js — covers the "predictive-loader tails" describe.
  */
 import { jest } from '@jest/globals'
-import { LOCALES} from '@core/constants.js'
+import { LOCALES } from '@core/constants.js'
 import store from '@core/store.js'
 
-import '@website/components/feedback/CookieBanner.js'
 import '@website/components/home/ContactSection.js'
 import '@website/views/not-found/NotFound.js'
 import { HTML_TAGS } from '@core/tokens/elements/html.js'
@@ -255,5 +254,4 @@ describe('predictive-loader tails', () => {
 
     spy.mockRestore()
   })
-
 })

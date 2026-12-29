@@ -29,6 +29,7 @@ import { QUERY_STRINGS } from '@core/tokens/strings/queries.js'
 import { HTML_TAGS } from '@core/tokens/elements/html.js'
 import { LANG_SLUGS } from '@core/locale/lang-slugs.js'
 import { EP_ABOUT } from '@core/tokens/playground/about.js'
+import { starVideoUploadDateOf } from '@core/tokens/starfield/media-dates.js'
 import { mediaSlugSeq, stripHtml, toMetaDescription } from './string.js'
 import { buildMediaUrls } from './media.js'
 import { CDN_URLS, SOCIAL_URLS } from '@core/tokens/media/urls.js'
@@ -735,6 +736,8 @@ interface StarBodyMediaAsset {
   credit?: string
   /** Absolute poster URL for a video, when one is supplied. */
   poster?: string
+  /** Verified ISO 8601 upload timestamp for a video, when supplied. */
+  uploadDate?: string
 }
 
 /** Image and video collections rendered on one star-body dossier page. */
@@ -792,6 +795,8 @@ export const generateStarBodySchema = (
 
     if (!poster) continue
 
+    const uploadDate = video.uploadDate || starVideoUploadDateOf(video.src)
+
     videoEntities.push({
       '@context': SCHEMA_STRINGS.SCHEMA_CONTEXT,
       '@type': 'VideoObject',
@@ -800,6 +805,7 @@ export const generateStarBodySchema = (
       description: `${name} — ${video.caption || tagline || name}`,
       thumbnailUrl: [poster],
       contentUrl: video.src,
+      ...(uploadDate ? { uploadDate } : {}),
       inLanguage: bcp,
       isFamilyFriendly: true,
       isAccessibleForFree: true,

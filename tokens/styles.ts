@@ -26,6 +26,7 @@
 
 import A11Y_BASE_STYLES from '@core/sass/base/structure/_a11y.scss?inline'
 import FOCUS_BASE_STYLES from '@core/sass/base/structure/_focus.scss?inline'
+import TIER_GATE_STYLES from '@core/sass/base/structure/_tier-gate.scss?inline'
 
 /** 'skeleton' block fragment — the root every skeleton class composes from. */
 const _SKEL = 'skeleton'
@@ -98,6 +99,7 @@ const _SKEL_BEFORE_SELECTORS = _SKEL_SELECTORS
 export const BASE_HOST_STYLES = Object.freeze(
   `${A11Y_BASE_STYLES}
 ${FOCUS_BASE_STYLES}
+${TIER_GATE_STYLES}
 :host { display: block; font-family: var(--font-primary); color: var(--text-primary); box-sizing: border-box; }
 :host > [data-content] { display: contents; }
 @keyframes ${_SKEL}-shimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }

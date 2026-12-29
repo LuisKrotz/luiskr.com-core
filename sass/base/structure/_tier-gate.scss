@@ -1,0 +1,11 @@
+// ════════════════════════════════════════════════════════════════════════════
+//  _tier-gate.scss — hides a component's shadow content wrapper while its
+//  initial `?tiers` width stylesheet is still in flight, preventing a flash
+//  of mobile-tier layout on wider viewports. Delivered via `?inline` into
+//  BASE_HOST_STYLES (core/tokens/styles.ts) so every shadow root applies
+//  the gate from its very first paint.
+// ════════════════════════════════════════════════════════════════════════════
+
+:host > [data-content][data-tier-pending] {
+  visibility: hidden;
+}

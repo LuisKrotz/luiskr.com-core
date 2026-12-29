@@ -4,7 +4,6 @@
  */
 import { wasmCSS, calcWasmSkeletonStyle } from '@core/utils/wasm/wasm-css.js'
 
-import '@website/components/feedback/CookieBanner.js'
 import '@website/components/home/ContactSection.js'
 import '@website/views/not-found/NotFound.js'
 import { ASSET_IDS } from '@core/tokens/ids/assets.js'

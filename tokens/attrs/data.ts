@@ -50,6 +50,8 @@ export const DATA_ATTRS = Object.freeze({
   DATA_THEME: `${_DATA}theme`,
   /** `data-content` — marker stamped on BaseComponent's persistent shadow content wrapper; reused to find the wrapper across re-mounts. */
   DATA_CONTENT: `${_DATA}content`,
+  /** `data-tier-pending` — stamped on a component's shadow content wrapper while its initial `?tiers` width stylesheet is loading, keeping first paint hidden until the matching viewport rules land. */
+  DATA_TIER_PENDING: `${_DATA}tier-pending`,
   /** `data-carousel-idx` — slide index inside carousel tracks. */
   DATA_CAROUSEL_IDX: `${_DATA}carousel-idx`,
   /** `data-sec-idx` — section index variant for multi-section views. */

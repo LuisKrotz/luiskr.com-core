@@ -15,6 +15,12 @@ import {
 } from '@core/utils/schema.js'
 import { LOCALES } from '@core/tokens/locales.js'
 import { MEDIA_CREDIT_SOURCES } from '@core/tokens/media/credits.js'
+import { CDN_URLS } from '@core/tokens/media/urls.js'
+import {
+  STAR_MEDIA_PATH_PREFIX,
+  STAR_VIDEO_UPLOAD_DATES,
+  starVideoUploadDateOf,
+} from '@core/tokens/starfield/media-dates.js'
 import { NET_STRINGS } from '@core/tokens/strings/net.js'
 import { CHAR_STRINGS } from '@core/tokens/strings/chars.js'
 import { BASE_TITLE } from '@core/tokens/routes.js'
@@ -281,5 +287,38 @@ describe('experiment schema builders', () => {
   test('project schema returns an empty graph for missing inputs', () => {
     expect(generateProjectSchema(null, TEST_PROJECTS.CICB)).toEqual([])
     expect(generateProjectSchema({ title: TEST_TEXT.HEADING }, '')).toEqual([])
+  })
+
+  test('star body video uploadDate resolves from verified GCS stamps or explicit override', () => {
+    const plutoKey = 'pluto/video-1.mp4'
+    const plutoUrl = `${CDN_URLS.CDN_BASE}${STAR_MEDIA_PATH_PREFIX}${plutoKey}`
+    const explicitDate = '2026-11-01T00:00:00Z'
+
+    expect(starVideoUploadDateOf(undefined)).toBeUndefined()
+    expect(starVideoUploadDateOf(TEST_URLS.VIDEO)).toBeUndefined()
+    expect(
+      starVideoUploadDateOf(`${CDN_URLS.CDN_BASE}${STAR_MEDIA_PATH_PREFIX}missing.mp4`)
+    ).toBeUndefined()
+    expect(starVideoUploadDateOf(plutoUrl)).toBe(STAR_VIDEO_UPLOAD_DATES[plutoKey])
+
+    const graph = generateStarBodySchema({
+      url: `${URL_B}/pluto`,
+      indexUrl: URL_B,
+      indexName: 'Star Field',
+      name: 'Pluto',
+      media: {
+        images: [{ src: TEST_URLS.IMG }],
+        videos: [
+          { src: plutoUrl, caption: TEST_TEXT.HEADING },
+          { src: TEST_URLS.VIDEO, caption: TEST_TEXT.SECOND, uploadDate: explicitDate },
+        ],
+      },
+    })
+
+    const videos = graph.filter((entity) => entity['@type'] === 'VideoObject')
+
+    expect(videos).toHaveLength(2)
+    expect(videos[0].uploadDate).toBe(STAR_VIDEO_UPLOAD_DATES[plutoKey])
+    expect(videos[1].uploadDate).toBe(explicitDate)
   })
 })

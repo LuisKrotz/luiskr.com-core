@@ -7,7 +7,6 @@ import '@core/utils/data/sanitize.js'
 
 import { isScrolling, onScrollStop } from '@core/utils/motion/scroll-state.js'
 
-import '@website/components/feedback/CookieBanner.js'
 import '@website/components/home/ContactSection.js'
 import '@website/views/not-found/NotFound.js'
 

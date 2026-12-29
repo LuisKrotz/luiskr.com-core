@@ -18,10 +18,13 @@
  * Frame budget: one `scrollLeft` write per rAF, monomorphic state
  * (fixed fields, WeakMap-keyed per track, no per-frame allocation),
  * dt clamped, watchdog-capped, and the loop cancels on user input so a
- * gesture always wins over the animation.
+ * gesture always wins over the animation. Schedules directly on native
+ * `requestAnimationFrame` instead of `framePool`: the pool freezes every
+ * callback while `isScrolling()` is true, and each `scrollLeft` write
+ * emits a track scroll event that flags `noteScrollActivity()`, which
+ * would otherwise stall this very driver for SETTLE_MS between frames.
  */
 import { CAROUSEL_SPRING } from '@core/tokens/motion/carousel.js'
-import { framePool } from './frame.js'
 import { springStep, type SpringChase } from './spring.js'
 
 /**
@@ -30,10 +33,12 @@ import { springStep, type SpringChase } from './spring.js'
  * as the running flag (0 = idle).
  */
 interface ScrollSpring extends SpringChase {
-  /** Pending frame-pool id — 0 while the loop is stopped. */
+  /** Pending rAF id — 0 while the loop is stopped. */
   raf: number
   /** Bound tick — allocated once per spring so re-arms never alloc. */
   tick: ((ts: number) => void) | null
+  /** Track modifier class lifted on settle/cancel. */
+  animClass: string
   /** Timestamp (ms) of the previous tick — 0 marks the first frame. */
   last: number
   /** Wall-clock runtime (ms) for the MAX_MS watchdog. */
@@ -52,10 +57,9 @@ const states = new WeakMap<Element, ScrollSpring>()
  * body itself allocates nothing per frame.
  * @param track The scrolling element.
  * @param s The track's spring state.
- * @param animClass Class lifted on settle.
  * @param ts rAF timestamp (ms).
  */
-const tickSpring = (track: Element, s: ScrollSpring, animClass: string, ts: number): void => {
+const tickSpring = (track: Element, s: ScrollSpring, ts: number): void => {
   // The queued id is consumed — clearing it first keeps `springScrollTo`
   // honest: a mid-tick throw leaves `s.raf` at 0 so the next call falls
   // through the live-guard and re-arms instead of returning early on a
@@ -87,7 +91,7 @@ const tickSpring = (track: Element, s: ScrollSpring, animClass: string, ts: numb
 
     ;(track as Element & { scrollLeft: number }).scrollLeft = s.targetP
 
-    track.classList.remove(animClass)
+    track.classList.remove(s.animClass)
 
     states.delete(track)
 
@@ -96,7 +100,7 @@ const tickSpring = (track: Element, s: ScrollSpring, animClass: string, ts: numb
     return
   }
 
-  s.raf = framePool.request(s.tick as (ts: number) => void)
+  s.raf = requestAnimationFrame(s.tick as (ts: number) => void)
 }
 
 /**
@@ -125,7 +129,7 @@ export const springScrollTo = (
   let s = states.get(track)
 
   if (instant || Math.abs(target - t.scrollLeft) < CAROUSEL_SPRING.MIN_TRAVEL_PX) {
-    if (s && s.raf) framePool.cancel(s.raf)
+    if (s && s.raf) cancelAnimationFrame(s.raf)
 
     t.classList.remove(animClass)
 
@@ -145,14 +149,18 @@ export const springScrollTo = (
       targetP: t.scrollLeft,
       raf: 0,
       tick: null,
+      animClass,
       last: 0,
       elapsed: 0,
       onSettle: null,
     }
+
+    const state = s
+
+    s.tick = (ts) => tickSpring(track, state, ts)
   }
 
-  s.tick = (ts) => tickSpring(track, s as ScrollSpring, animClass, ts)
-
+  s.animClass = animClass
   s.targetP = target
   s.onSettle = onSettle
   s.elapsed = 0
@@ -167,7 +175,7 @@ export const springScrollTo = (
 
   t.classList.add(animClass)
 
-  s.raf = framePool.request(s.tick as (ts: number) => void)
+  s.raf = requestAnimationFrame(s.tick as (ts: number) => void)
 }
 
 /**
@@ -183,7 +191,7 @@ export const cancelSpringScroll = (track: Element, animClass: string): void => {
 
   if (!s) return
 
-  if (s.raf) framePool.cancel(s.raf)
+  if (s.raf) cancelAnimationFrame(s.raf)
 
   track.classList.remove(animClass)
 

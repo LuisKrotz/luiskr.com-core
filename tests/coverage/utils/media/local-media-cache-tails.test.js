@@ -5,7 +5,6 @@
 import { jest } from '@jest/globals'
 import _store from '@core/store.js'
 
-import '@website/components/feedback/CookieBanner.js'
 import { localMediaCache } from '@core/utils/media/local-media-cache.js'
 
 import { wasmPool } from '@core/utils/wasm/wasm-pool.js'

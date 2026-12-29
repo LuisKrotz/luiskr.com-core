@@ -223,12 +223,9 @@
   // needs: side cards carry a tighter ambient sheet, the front display
   // throws the long pooled floor shadow of the reference (hairline ring
   // + mid ambient + wide pool).
-  --shadow-card-stack:
-    0 0 0 0.0625rem rgba(255, 255, 255, 0.16), 0 0.875rem 1.75rem rgba(0, 0, 0, 0.65),
-    0 2.25rem 4.5rem rgba(0, 0, 0, 0.5);
+  --shadow-card-stack: 0 0.875rem 1.75rem rgba(0, 0, 0, 0.65), 0 2.25rem 4.5rem rgba(0, 0, 0, 0.5);
   --shadow-card-stack-featured:
-    0 0 0 0.0625rem rgba(255, 255, 255, 0.26), 0 1.5rem 3rem rgba(0, 0, 0, 0.8),
-    0 3.75rem 7.5rem rgba(0, 0, 0, 0.6);
+    0 1.5rem 3rem rgba(0, 0, 0, 0.8), 0 3.75rem 7.5rem rgba(0, 0, 0, 0.6);
 
   --white: #0a0b10;
   --black: #ffffff;

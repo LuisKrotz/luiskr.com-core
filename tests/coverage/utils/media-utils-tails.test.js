@@ -15,7 +15,6 @@ import {
   coverLadderStep,
 } from '@core/utils/media.js'
 
-import '@website/components/feedback/CookieBanner.js'
 import '@website/components/home/ContactSection.js'
 import '@website/views/not-found/NotFound.js'
 

@@ -7,7 +7,6 @@ import _store from '@core/store.js'
 
 import { webglPool } from '@core/utils/canvas/webgl-pool.js'
 
-import '@website/components/feedback/CookieBanner.js'
 import { HTML_TAGS } from '@core/tokens/elements/html.js'
 import { STATE_CLASSES } from '@core/tokens/classes/state.js'
 import { PREF_MUTATIONS } from '@core/tokens/events/mutations.js'

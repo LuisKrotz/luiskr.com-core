@@ -44,7 +44,6 @@ export const COMPONENT_TAGS = Object.freeze({
   LEGAL_FOOTER: _K_LEGAL_FOOTER,
   PREFERENCES_MODAL: _K_PREFERENCES_MODAL,
   LANG_DIALOG: _B_LANG_DIALOG,
-  COOKIE_BANNER: 'cookie-banner',
   SITE_TOAST: _B_SITE_TOAST,
   APP_NAV: 'app-nav',
   APP_ROOT: 'app-root',

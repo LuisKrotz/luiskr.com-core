@@ -15,7 +15,6 @@ import {
 } from '@core/locale/ui-text.js'
 
 import { TEST_TEXT, TEST_VERSION } from '@tests/fixtures/test-constants.js'
-import '@website/components/feedback/CookieBanner.js'
 import '@website/components/home/ContactSection.js'
 import '@website/views/not-found/NotFound.js'
 import { LANG_MUTATIONS } from '@core/tokens/events/mutations.js'

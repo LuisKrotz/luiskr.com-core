@@ -8,9 +8,11 @@
 import { WIDTH_CLASS_GATES } from '@core/tokens/layout/css-classes.js'
 import {
   currentWidthClass,
+  getCachedTier,
   isTieredStyles,
   mergeTiered,
   resolveTierKey,
+  setCachedTier,
   watchWidthClassGrow,
 } from '@core/utils/responsive-css.js'
 import { TYPE_STRINGS } from '@core/tokens/strings/types.js'
@@ -322,5 +324,21 @@ describe('mergeTiered', () => {
     const merged = mergeTiered({ base: 'A', tiers: {} }, 'plain')
 
     expect(merged.print).toBeUndefined()
+  })
+})
+
+describe('tier cache', () => {
+  test('returns undefined before caching and stores resolved css per module and class', () => {
+    const sheet = { base: 'A', tiers: {} }
+
+    expect(getCachedTier(sheet, 'desktop')).toBeUndefined()
+
+    setCachedTier(sheet, 'desktop', '.d { display: grid; }')
+    expect(getCachedTier(sheet, 'desktop')).toBe('.d { display: grid; }')
+    expect(getCachedTier(sheet, 'mobile')).toBeUndefined()
+
+    setCachedTier(sheet, 'mobile', '.m { display: block; }')
+    expect(getCachedTier(sheet, 'mobile')).toBe('.m { display: block; }')
+    expect(getCachedTier(sheet, 'desktop')).toBe('.d { display: grid; }')
   })
 })

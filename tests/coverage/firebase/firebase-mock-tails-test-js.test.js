@@ -3,11 +3,10 @@
  * @description Split from coverage-tails.test.js — covers the "firebase-mock tails" describe.
  */
 import { jest } from '@jest/globals'
-import { LOCALES} from '@core/constants.js'
+import { LOCALES } from '@core/constants.js'
 
 import '@core/utils/data/sanitize.js'
 
-import '@website/components/feedback/CookieBanner.js'
 import '@website/components/home/ContactSection.js'
 import '@website/views/not-found/NotFound.js'
 
@@ -17,10 +16,14 @@ import { TYPE_STRINGS } from '@core/tokens/strings/types.js'
 
 jest.unstable_mockModule('@core/firebase.js', () => ({
   signInWithGoogle: jest.fn(async () => ({ user: { uid: 'u1' } })),
-  onAuthChange: jest.fn(async (cb) => { cb(null); return () => {} }),
+  onAuthChange: jest.fn(async (cb) => {
+    cb(null)
+    return () => {}
+  }),
   logoutUser: jest.fn(async () => {}),
   fetchFirebaseDb: jest.fn(async () => ({ exists: () => false, val: () => null })),
-  getDbInstance: jest.fn(async () => ({})) }))
+  getDbInstance: jest.fn(async () => ({})),
+}))
 
 describe('firebase-mock tails', () => {
   test('exercises the full mock surface', async () => {
@@ -49,7 +52,9 @@ describe('firebase-mock tails', () => {
 
     let user = null
 
-    const unsub = await mock.onAuthChange((u) => { user = u })
+    const unsub = await mock.onAuthChange((u) => {
+      user = u
+    })
 
     expect(user).toBeTruthy()
     unsub?.()

@@ -7,7 +7,6 @@ import store from '@core/store.js'
 import { genieEnter, genieLeave } from '@core/utils/motion/genie.js'
 import '@core/utils/data/sanitize.js'
 
-import '@website/components/feedback/CookieBanner.js'
 import '@website/components/home/ContactSection.js'
 import '@website/views/not-found/NotFound.js'
 import { MODAL_MUTATIONS, PREF_MUTATIONS } from '@core/tokens/events/mutations.js'

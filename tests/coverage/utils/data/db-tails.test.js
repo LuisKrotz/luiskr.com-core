@@ -5,7 +5,6 @@
 import { LOCALES } from '@core/constants.js'
 import _store from '@core/store.js'
 
-import '@website/components/feedback/CookieBanner.js'
 import { DB_PATHS, ROUTE_PATHS } from '@core/tokens/routes/paths.js'
 
 describe('db tails', () => {

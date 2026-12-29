@@ -92,6 +92,12 @@ export const CARD_STACK_CLASSES = Object.freeze({
   CARD_STACK_INFO_DESC: `${_B_CARD_STACK_INFO}-desc`,
   /** "Check out →" link to the active project's route. */
   CARD_STACK_INFO_CTA: `${_B_CARD_STACK_INFO}-cta`,
+  /** Hidden offscreen measurement container used by fitInfoArea() to size
+   *  the info column from the tallest project title + description. */
+  CARD_STACK_INFO_PROBE: `${_B_CARD_STACK_INFO}-probe`,
+  /** Word wrapper inside the fitInfoArea() probe — mirrors draw-text's
+   *  inline-block nowrap word spans so line wrapping matches exactly. */
+  CARD_STACK_INFO_PROBE_WORD: `${_B_CARD_STACK_INFO}-probe-word`,
   /** Modifier on the text column while a burn session owns the title. */
   CARD_STACK_INFO_BURNING: `${_B_CARD_STACK_INFO}--burning`,
   /** Ink-hidden state on the title while the canvas owns its pixels. */
@@ -176,6 +182,8 @@ export const CARD_STACK_CLASSES = Object.freeze({
   CARD_STACK_INDEX_HEAD: `${_B_CARD_STACK_INDEX}-head`,
   CARD_STACK_INDEX_TITLE: `${_B_CARD_STACK_INDEX}-title`,
   CARD_STACK_INDEX_CLOSE: `${_B_CARD_STACK_INDEX}-close`,
+  /** WebGL liquid-fill ✕ overlay canvas inside the index close button. */
+  CARD_STACK_INDEX_CLOSE_CANVAS: `${_B_CARD_STACK_INDEX}-close-canvas`,
   /** Prev/next arrow cluster in the index head — scrolls the rail. */
   CARD_STACK_INDEX_NAV: `${_B_CARD_STACK_INDEX}-nav`,
   /** Rail scroll-backward arrow. */

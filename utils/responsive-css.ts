@@ -36,6 +36,41 @@ export interface TieredStyles {
   print?: TierLoader
 }
 
+/**
+ * Resolved tier CSS cache keyed by each `?tiers` module reference.
+ * Once a component class downloads a width tier, subsequent instances and
+ * remounts adopt it synchronously with zero async gap or hidden frame.
+ */
+const _tierCache = new WeakMap<TieredStyles, Partial<Record<WidthClass, string>>>()
+
+/**
+ * Returns the cached CSS text for a resolved width tier, or undefined on
+ * first load.
+ * @param tiered the `?tiers` module reference.
+ * @param key width-class key to look up.
+ * @returns cached CSS text, or undefined if not yet loaded.
+ */
+export const getCachedTier = (tiered: TieredStyles, key: WidthClass): string | undefined =>
+  _tierCache.get(tiered)?.[key]
+
+/**
+ * Stores resolved CSS text for a `?tiers` module width tier so future
+ * instances and remounts adopt it synchronously.
+ * @param tiered the `?tiers` module reference.
+ * @param key width-class key being cached.
+ * @param css resolved cumulative stylesheet text.
+ */
+export const setCachedTier = (tiered: TieredStyles, key: WidthClass, css: string): void => {
+  let bucket = _tierCache.get(tiered)
+
+  if (!bucket) {
+    bucket = {}
+    _tierCache.set(tiered, bucket)
+  }
+
+  bucket[key] = css
+}
+
 /** Type guard for the `?tiers` module shape vs a plain `?inline` string. */
 export const isTieredStyles = (v: unknown): v is TieredStyles =>
   typeof v === TYPE_STRINGS.OBJECT &&

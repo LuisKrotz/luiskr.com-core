@@ -82,21 +82,40 @@
     z-index: 2;
   }
 
+  // Hidden offscreen measurement container used by fitInfoArea() to size
+  // the info column from the tallest project title + description.
+  // Disables kerning and ligatures to match draw-text's exact metrics.
+  &-info-probe {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    visibility: hidden;
+    pointer-events: none;
+    z-index: -1;
+    font-kerning: none;
+    font-variant-ligatures: none;
+  }
+
+  // Word wrapper inside the fitInfoArea() probe — mirrors draw-text__word
+  // so line breaks match the animated copy pixel-for-pixel.
+  &-info-probe-word {
+    display: inline-block;
+    white-space: nowrap;
+  }
+
   // Body copy — Jost (--font-desc), standard reading size; the full
-  // CMS description always runs (never truncated — the column just
-  // wraps and the section grows if it must). The 75% bound keeps a
-  // quarter-column gutter between the text's right edge and the deck's
-  // side cards at every landscape width — full-width copy reads flush
-  // against the fan at 1920+. The column sits on the page field, so the
-  // muted surface ink applies — the in-card copy is the on-dark one.
+  // CMS description always runs (never truncated — the column wraps to
+  // its full track width and fitInfoArea reserves the tallest copy height).
   &-info-desc {
     font-family: var(--font-desc);
     font-weight: calc(300 + var(--fw-lift));
     font-size: calc(var(--space-lg) + var(--space-xs));
     line-height: 1.55;
-    max-width: 75%;
+    max-width: 100%;
     color: var(--text-muted);
     margin: 0;
+    font-kerning: none;
+    font-variant-ligatures: none;
 
     @media (min-width: 1920px) and (orientation: landscape) {
       font-size: calc(var(--space-lg) + var(--space-sm));
@@ -111,13 +130,13 @@
     }
   }
 
-  // "Check out →" — the project's text-link CTA. The extra top margin
-  // parks it a clear step below the description like the reference's
-  // separated link (the flex gap alone read as one continuous block).
+  // "Check out →" — the project's text-link CTA. Pinned to the bottom
+  // of the JS-sized info column so it never jumps across slides.
   &-info-cta {
     @extend %LK_LINK;
 
-    margin-top: var(--space-xl);
+    margin-top: auto;
+    padding-top: var(--space-lg);
     width: fit-content;
     font-family: var(--font-ui);
     font-weight: calc(500 + var(--fw-lift));

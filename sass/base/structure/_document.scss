@@ -259,7 +259,6 @@ awards-carousel,
 custom-carousel,
 preferences-modal,
 lang-dialog,
-cookie-banner,
 portfolio-related,
 media-figure,
 media-expanded {
@@ -275,12 +274,6 @@ draw-text {
 // the viewport, scrollY clamped to 0 — the page jumped under the
 // modal). The native dialog's inert top layer is the scroll lock now;
 // Safari's lifted-dialog patch pins body itself.
-main {
-  // Clearance for the fixed cookie banner — without it the banner covers
-  // the page bottom (legal footer unreachable) until consent is answered.
-  padding-bottom: var(--cookie-banner-h);
-}
-
 #main {
   min-height: 100vh;
   // Same stable-floor rule as body — see the svh note above.

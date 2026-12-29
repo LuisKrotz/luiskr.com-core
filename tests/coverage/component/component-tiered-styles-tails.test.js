@@ -10,6 +10,7 @@ import { jest } from '@jest/globals'
 
 import { BaseComponent } from '@core/Component.js'
 import { getDevLog, clearDevLog } from '@core/devlog.js'
+import { DATA_ATTRS } from '@core/tokens/attrs/data.js'
 import { LOG_LEVELS } from '@core/tokens/data/log.js'
 import { WIDTH_CLASS_GATES } from '@core/tokens/layout/css-classes.js'
 import { TEST_TEXT } from '@tests/fixtures/test-constants.js'
@@ -119,11 +120,14 @@ describe('Component ?tiers adoption tails', () => {
 
     el.remove()
     document.body.appendChild(el)
-    await flush()
 
+    // Cached tier re-adopts synchronously on remount — no async gap.
     expect(el._tierKey).toBe('mobile')
     expect(el._tierSheet).toBeTruthy()
+    expect(el.tierReady).toBeNull()
+    expect(el._contentNode.hasAttribute(DATA_ATTRS.DATA_TIER_PENDING)).toBe(false)
 
+    await flush()
     el.remove()
   })
 
@@ -192,10 +196,16 @@ describe('Component ?tiers adoption tails', () => {
 
     el._componentStyles = failing
     document.body.appendChild(el)
+
+    expect(el._contentNode.hasAttribute(DATA_ATTRS.DATA_TIER_PENDING)).toBe(true)
+    expect(el.tierReady).toBeTruthy()
+
     await flush()
 
     expect(el._tierKey).toBeUndefined()
     expect(el._tierPending).toBeUndefined()
+    expect(el.tierReady).toBeNull()
+    expect(el._contentNode.hasAttribute(DATA_ATTRS.DATA_TIER_PENDING)).toBe(false)
     expect(getDevLog().some((e) => e.level === LOG_LEVELS.WARN)).toBe(true)
 
     el.remove()
@@ -361,6 +371,61 @@ describe('Component ?tiers adoption tails', () => {
     expect(getDevLog().some((e) => e.level === LOG_LEVELS.WARN)).toBe(true)
 
     el.remove()
+  })
+
+  test('data-tier-pending hides initial uncached load only, not upward resize', async () => {
+    let resolveMobile
+    let resolveDesktop
+    const fresh = {
+      base: BASE_CSS,
+      tiers: {
+        mobile: () =>
+          new Promise((r) => {
+            resolveMobile = r
+          }),
+        desktop: () =>
+          new Promise((r) => {
+            resolveDesktop = r
+          }),
+      },
+    }
+
+    const el = document.createElement(TAG)
+
+    el._componentStyles = fresh
+    document.body.appendChild(el)
+
+    expect(el._contentNode.hasAttribute(DATA_ATTRS.DATA_TIER_PENDING)).toBe(true)
+    expect(el.tierReady).toBeTruthy()
+
+    resolveMobile(MOBILE_CSS)
+    await el.tierReady
+
+    expect(el._contentNode.hasAttribute(DATA_ATTRS.DATA_TIER_PENDING)).toBe(false)
+    expect(el.tierReady).toBeNull()
+
+    // Upward resize keeps the already-adopted mobile tier visible while desktop loads.
+    el._adoptWidthTier('desktop', fresh)
+    expect(el._contentNode.hasAttribute(DATA_ATTRS.DATA_TIER_PENDING)).toBe(false)
+    expect(el.tierReady).toBeNull()
+
+    resolveDesktop(DESKTOP_CSS)
+    await flush()
+
+    expect(el._tierKey).toBe('desktop')
+
+    // Second instance hits cache synchronously — zero pending attr, zero promise.
+    const el2 = document.createElement(TAG)
+
+    el2._componentStyles = fresh
+    document.body.appendChild(el2)
+
+    expect(el2._tierKey).toBe('mobile')
+    expect(el2.tierReady).toBeNull()
+    expect(el2._contentNode.hasAttribute(DATA_ATTRS.DATA_TIER_PENDING)).toBe(false)
+
+    el.remove()
+    el2.remove()
   })
 
   test('re-running _renderInitial while subscribed keeps the single watcher', async () => {
@@ -580,6 +645,48 @@ describe('Component ?tiers adoption tails', () => {
     } finally {
       window.requestIdleCallback = saved
     }
+  })
+
+  test('a rejected stale tier load clears nothing while a newer tier is pending', async () => {
+    clearDevLog()
+
+    let rejectFirst
+    let resolveSecond
+    const race = {
+      base: BASE_CSS,
+      tiers: {
+        mobile: () =>
+          new Promise((_, rej) => {
+            rejectFirst = rej
+          }),
+        desktop: () =>
+          new Promise((r) => {
+            resolveSecond = r
+          }),
+      },
+    }
+
+    const el = document.createElement(TAG)
+
+    el._componentStyles = race
+    document.body.appendChild(el)
+    el._adoptWidthTier('desktop', race)
+
+    rejectFirst(new Error(TEST_TEXT.STALE))
+    await flush()
+
+    // Still waiting on desktop — pending gate stays up until desktop finishes.
+    expect(el._tierPending).toBe('desktop')
+    expect(el._contentNode.hasAttribute(DATA_ATTRS.DATA_TIER_PENDING)).toBe(true)
+
+    resolveSecond(DESKTOP_CSS)
+    await flush()
+
+    expect(el._tierKey).toBe('desktop')
+    expect(el._contentNode.hasAttribute(DATA_ATTRS.DATA_TIER_PENDING)).toBe(false)
+    expect(el.tierReady).toBeNull()
+
+    el.remove()
   })
 
   test('destroying a component that defines onDestroy invokes it on disconnect', () => {

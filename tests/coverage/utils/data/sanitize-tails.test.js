@@ -5,7 +5,6 @@
 import { sanitizeHtml } from '@core/utils/data/sanitize.js'
 
 import { TEST_TEXT } from '@tests/fixtures/test-constants.js'
-import '@website/components/feedback/CookieBanner.js'
 import '@website/components/home/ContactSection.js'
 import '@website/views/not-found/NotFound.js'
 

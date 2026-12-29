@@ -57,10 +57,9 @@ html.high-contrast,
   }
 }
 
-// --cookie-banner-h is published at runtime (0px when the banner is
-// dismissed), so the bottom margin tracks the real chrome height; the
-// top margin covers the nav bar + its resting offset.
+// Bottom margin leaves breathing room below focused controls; the top
+// margin covers the fixed nav bar + its resting offset.
 :focus {
   scroll-margin-top: var(--space-10xl);
-  scroll-margin-bottom: calc(var(--cookie-banner-h) + var(--space-lg));
+  scroll-margin-bottom: var(--space-lg);
 }

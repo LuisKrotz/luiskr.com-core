@@ -27,11 +27,9 @@
     justify-items: center;
     row-gap: var(--space-md);
     align-items: end;
-    margin-top: var(--space-3xl);
+    margin-top: var(--space-lg);
 
-    // 768–1279 landscape — the short band halves the bleed lane: the
-    // front card's extra-height shift already covers the deal band's
-    // bottom peek, so the margin is pure spacing here.
+    // 768–1279 landscape — extra separation for the wide card band.
     @media (min-width: 768px) and (max-width: 1279px) and (orientation: landscape) {
       margin-top: var(--space-xl);
     }
@@ -47,12 +45,11 @@
     }
   }
 
-  // "DRAG OR SWIPE CARDS TO EXPLORE" — the hand icon + copy, parked at
-  // the row's right edge so the affordance recedes from the centre
-  // line (less distracting than the old centered lockup).
+  // "DRAG OR SWIPE CARDS TO EXPLORE" — centered on stacked layouts,
+  // right-aligned under the deck on side-by-side tiers.
   &-hint {
     grid-column: 1;
-    justify-self: end;
+    justify-self: center;
     position: relative;
     display: flex;
     align-items: center;
@@ -69,6 +66,7 @@
 
     @media (min-width: 1280px), (min-width: 1024px) and (orientation: landscape) {
       grid-column: 2;
+      justify-self: end;
     }
   }
 
@@ -131,8 +129,8 @@
     justify-content: center;
     gap: var(--space-sm);
     // Touch-target pad — the counter+icon cluster is the stacked layouts'
-    // index button; space-md/space-lg hits the ≥44px tap-box floor.
-    padding: var(--space-md) var(--space-lg);
+    // index button; space-md hits the ≥44px tap-box floor.
+    padding: var(--space-md);
     color: var(--text-muted);
     cursor: pointer;
     transition: color 0.25s ease;
@@ -148,14 +146,11 @@
       }
     }
 
-    // Live "1 / 13" position beside the glyph — the same small
-    // uppercase cut as the prev/next controls.
+    // Live "1 / 13" position beside the glyph — matches prev/next sizing.
     .#{$_B_CARD_STACK}-nav-index-num {
       font-family: var(--font-ui);
       font-weight: calc(400 + var(--fw-lift));
-      // Same enlarged cut as the prev/next controls — the counter is a
-      // tap surface too on the stacked layouts.
-      font-size: calc(var(--space-lg) + var(--space-2xs));
+      font-size: var(--space-lg);
       letter-spacing: var(--space-2xs);
       white-space: nowrap;
     }
@@ -215,21 +210,15 @@
     // transform only.
     @include control-arrow('.#{$_B_CARD_STACK}-arrow');
 
-    // Narrowest tier — "← PREVIOUS" outgrows its 1fr nav track where
-    // "NEXT →" still fits, so inline wrapping left prev's arrow alone
-    // on line one while next stayed whole. Column-stacking gives BOTH
-    // controls the same break — arrow above label — and order:-1 pulls
-    // next's trailing arrow before its text node so the pair matches.
+    // Single-line balanced controls on phones — arrow + label stay on
+    // one baseline with ≥44px vertical touch target height.
     @media (max-width: 767px) {
-      display: flex;
-      flex-direction: column;
+      display: inline-flex;
       align-items: center;
-      justify-content: center;
-      gap: var(--space-3xs);
-
-      .#{$_B_CARD_STACK}-arrow {
-        order: -1;
-      }
+      gap: var(--space-xs);
+      white-space: nowrap;
+      font-size: var(--space-lg);
+      padding: var(--space-md) var(--space-sm);
     }
 
     &:hover,

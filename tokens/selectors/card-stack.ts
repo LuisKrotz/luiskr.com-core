@@ -54,6 +54,8 @@ export const CARD_STACK_SELECTORS = Object.freeze({
   CARD_STACK_TOGGLE: `.${_B_CARD_STACK_TOGGLE}`,
   CARD_STACK_INDEX: `.${_B_CARD_STACK_INDEX}`,
   CARD_STACK_INDEX_CLOSE: `.${_B_CARD_STACK_INDEX}-close`,
+  /** WebGL liquid-fill ✕ overlay canvas inside the index close button. */
+  CARD_STACK_INDEX_CLOSE_CANVAS: `.${_B_CARD_STACK_INDEX}-close-canvas`,
   CARD_STACK_INDEX_LIST: `.${_B_CARD_STACK_INDEX}-list`,
   CARD_STACK_INDEX_PREV: `.${_B_CARD_STACK_INDEX}-prev`,
   CARD_STACK_INDEX_NEXT: `.${_B_CARD_STACK_INDEX}-next`,

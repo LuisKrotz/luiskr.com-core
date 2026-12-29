@@ -11,7 +11,7 @@
  */
 import { describe, test, expect, jest, beforeEach, afterEach } from '@jest/globals'
 import { springScrollTo, cancelSpringScroll } from '@core/utils/motion/scroll-spring.js'
-import { framePool } from '@core/utils/motion/frame.js'
+import { isScrolling, noteScrollActivity } from '@core/utils/motion/scroll-state.js'
 import { CAROUSEL_SPRING } from '@core/tokens/motion/carousel.js'
 import { CAROUSEL_CLASSES } from '@core/tokens/classes/carousel.js'
 import { HTML_TAGS } from '@core/tokens/elements/html.js'
@@ -199,18 +199,36 @@ describe('scroll-spring tails', () => {
   })
 
   test('cancelSpringScroll clears a state whose frame never armed', () => {
-    // framePool.request returning 0 leaves the state registered with
+    // requestAnimationFrame returning 0 leaves the state registered with
     // raf = 0 — cancel must skip `if (s.raf)` and still drop the state.
     const el = makeTrack()
-    const spy = jest.spyOn(framePool, 'request').mockImplementation(() => 0)
+
+    globalThis.requestAnimationFrame = () => 0
 
     springScrollTo(el, 400, ANIM)
-    spy.mockRestore()
 
     expect(el.classList.contains(ANIM)).toBe(true)
 
     cancelSpringScroll(el, ANIM)
 
     expect(el.classList.contains(ANIM)).toBe(false)
+  })
+
+  test('springs cleanly every frame even while isScrolling() is active', () => {
+    const el = makeTrack()
+    const onSettle = jest.fn()
+
+    noteScrollActivity()
+    expect(isScrolling()).toBe(true)
+
+    springScrollTo(el, 500, ANIM, onSettle)
+
+    expect(el.classList.contains(ANIM)).toBe(true)
+
+    pump(200)
+
+    expect(el.scrollLeft).toBe(500)
+    expect(el.classList.contains(ANIM)).toBe(false)
+    expect(onSettle).toHaveBeenCalledTimes(1)
   })
 })
